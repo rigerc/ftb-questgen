@@ -42,7 +42,7 @@ const (
 	R6  Rule = "R6"  // dependency graph is acyclic
 	R7  Rule = "R7"  // no comma-separated same-level fields
 	R8  Rule = "R8"  // reward table references resolve
-	R9  Rule = "R9"  // no id-templating residue
+	R9  Rule = "R9"  // no id-templating residue; TODO: prose placeholders ride the same rule (WARN)
 	R10 Rule = "R10" // lang keys reference objects that exist (warn)
 	R11 Rule = "R11" // chapter groups exist in chapter_groups.snbt
 	R13 Rule = "R13" // every id is < 2^63 (hard — ids are regenerated otherwise)

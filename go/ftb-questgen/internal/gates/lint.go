@@ -517,11 +517,24 @@ func parseDecimal(s string) (int64, error) {
 
 // lintResidue mirrors R9: id-templating residue (`__R1__`) means a
 // substitution never ran; it must never reach a book.
+//
+// The same rule carries the TODO-prose flag (PLAN.md §8 Prose: "the gates
+// flag any TODO: token that reaches a book as templating residue (R9 — R20
+// is taken by the silent-task-type rule)"): draft descriptions carry
+// `TODO:<key>` placeholder tokens, and a draft that slips through merge
+// unflagged would ship unwritten prose. WARN, not hard — a draft book is
+// exactly where they are expected (the M4 build emits them deliberately);
+// --strict (M6) promotes them.
 func (st *lintState) lintResidue(file string, text []byte) {
 	for _, loc := range residuePattern.FindAllIndex(text, -1) {
 		st.add(Finding{Rule: R9, Severity: Hard, File: file,
 			Line:    lineAt(text, loc[0]),
 			Message: fmt.Sprintf("id-templating residue %s", text[loc[0]:loc[1]])})
+	}
+	for _, loc := range todoPattern.FindAllIndex(text, -1) {
+		st.add(Finding{Rule: R9, Severity: Warn, File: file,
+			Line:    lineAt(text, loc[0]),
+			Message: fmt.Sprintf("TODO prose placeholder %s (rewrite before this reaches players)", text[loc[0]:loc[1]])})
 	}
 }
 

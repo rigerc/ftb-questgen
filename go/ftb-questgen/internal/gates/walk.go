@@ -172,3 +172,12 @@ func lineAt(text []byte, offset int) int {
 // applied to the re-emitted file text — an audit of finished text, not an
 // SNBT parser.
 var residuePattern = regexp.MustCompile(`__R\d+__`)
+
+// todoPattern is the TODO-prose placeholder form the generator emits
+// (PLAN.md §8: description lines as `TODO:<key>` tokens). It rides R9 (WARN)
+// per the M6 row — R20 is taken by the silent-task-type rule — and is
+// scanned over chapters and lang files exactly like the residue pattern.
+// The key part is `[A-Za-z0-9_.\-]+` so ordinary prose containing "TODO:"
+// mid-sentence still flags (any placeholder we emit has a key), while a
+// trailing colon alone does not.
+var todoPattern = regexp.MustCompile(`TODO:[A-Za-z0-9_.\-]+`)
