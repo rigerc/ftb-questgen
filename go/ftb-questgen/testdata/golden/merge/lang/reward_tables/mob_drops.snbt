@@ -1,0 +1,52 @@
+{
+	filename: "mob_drops"
+	icon: {
+		id: "minecraft:rotten_flesh"
+	}
+	id: "7B70000600000001"
+	loot_size: 1
+	order_index: 1
+	rewards: [
+		{
+			count: 3
+			id: "7B70000700010001"
+			item: {
+				count: 1
+				id: "minecraft:rotten_flesh"
+			}
+			random_bonus: 2
+			weight: 10.0f
+		}
+		{
+			count: 2
+			id: "7B70000700010002"
+			item: {
+				count: 1
+				id: "minecraft:bone"
+			}
+			random_bonus: 2
+			weight: 10.0f
+		}
+		{
+			count: 2
+			id: "7B70000700010003"
+			item: {
+				count: 1
+				id: "examplemod:beast_hide"
+			}
+			random_bonus: 1
+			weight: 5.0f
+		}
+		{
+			count: 1
+			id: "7B70000700010004"
+			item: {
+				count: 1
+				id: "minecraft:emerald"
+			}
+			random_bonus: 1
+			weight: 2.0f
+		}
+	]
+	title: "Mob Drops"
+}

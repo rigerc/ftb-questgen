@@ -1,0 +1,42 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "cool_mod"
+	group: "5C2B54A950662845"
+	id: "5C2B54A950662844"
+	images: [ ]
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			id: "5C2B54A950662846"
+			rewards: [
+				{
+					id: "5C2B54A950662848"
+					table_id: 2492709722703021786L
+					type: "loot"
+				}
+			]
+			tasks: [
+				{
+					id: "5C2B54A950662847"
+					type: "checkmark"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["5C2B54A950662846"]
+			id: "5C2B54A950662849"
+			tasks: [
+				{
+					id: "5C2B54A95066284A"
+					type: "checkmark"
+				}
+			]
+			x: 1.0d
+			y: 0.0d
+		}
+	]
+}

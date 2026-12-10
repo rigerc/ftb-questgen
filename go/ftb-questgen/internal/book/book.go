@@ -278,6 +278,17 @@ func (b *Book) DataBytes() []byte {
 	return b.data.bytes()
 }
 
+// GroupsDoc returns the parsed chapter_groups.snbt document, or nil when the
+// book has none. It is the document b.Groups are views over, so a consumer
+// that appends entries to it (merge, M5) extends the same list SaveTo
+// writes — while a book without the file stays untouched.
+func (b *Book) GroupsDoc() *snbt.Compound {
+	if b.groups == nil {
+		return nil
+	}
+	return b.groups.doc
+}
+
 // Version returns the book's file version from data.snbt (13 at both pinned
 // FTB tags).
 func (b *Book) Version() (int, bool) {

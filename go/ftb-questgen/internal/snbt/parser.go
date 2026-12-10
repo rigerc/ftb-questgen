@@ -235,15 +235,14 @@ func isWordByte(c byte) bool {
 }
 
 // classify assigns a Kind to an unquoted token. Anything that does not parse
-// as one of the suffixed number forms stays KindIdent — its Raw text is
-// preserved either way, so classification can never corrupt a round-trip.
+// as one of the number forms stays KindIdent — its Raw text is preserved
+// either way, so classification can never corrupt a round-trip. Single-digit
+// tokens go through the same switch: a bare `0` has no suffix letter, and
+// the body-empty cases parse-fail back to KindIdent.
 func classify(w string) Kind {
 	switch w {
 	case "true", "false":
 		return KindBool
-	}
-	if len(w) < 2 {
-		return KindIdent
 	}
 	body, suffix := w[:len(w)-1], w[len(w)-1]
 	switch suffix {

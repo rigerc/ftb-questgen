@@ -1,0 +1,231 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: "square"
+	filename: "examplemod_machines"
+	group: "7B70000100000002"
+	icon: {
+		id: "examplemod:machine_frame"
+	}
+	id: "7B70020200000001"
+	images: [ ]
+	order_index: 1
+	quest_links: [ ]
+	quests: [
+		{
+			dependencies: ["7B70010300030000" "7B70010300020000"]
+			id: "7B70020300010000"
+			rewards: [
+				{
+					id: "7B7002050001000B"
+					type: "xp"
+					xp: 100
+				}
+			]
+			tasks: [
+				{
+					count: 4L
+					id: "7B70020400010001"
+					item: {
+						count: 1
+						id: "examplemod:machine_frame"
+					}
+					type: "item"
+				}
+			]
+			x: 0.0d
+			y: -0.75d
+		}
+		{
+			dependencies: ["7B70020300010000" "7B70010300070000"]
+			id: "7B70020300020000"
+			rewards: [
+				{
+					count: 1
+					id: "7B7002050002000B"
+					item: "examplemod:ore_doubler"
+					type: "item"
+				}
+				{
+					id: "7B7002050002000C"
+					type: "xp"
+					xp: 50
+				}
+			]
+			tasks: [
+				{
+					id: "7B70020400020001"
+					item: {
+						count: 1
+						id: "examplemod:ore_doubler"
+					}
+					type: "item"
+				}
+				{
+					id: "7B70020400020002"
+					stat: "minecraft:custom"
+					type: "stat"
+					value: 50
+				}
+			]
+			x: 1.5d
+			y: -0.75d
+		}
+		{
+			dependencies: ["7B70020300020000"]
+			id: "7B70020300030000"
+			rewards: [
+				{
+					exclude_from_claim_all: true
+					id: "7B7002050003000B"
+					table_id: 8894609289826533379L
+					type: "random"
+				}
+			]
+			tasks: [
+				{
+					id: "7B70020400030001"
+					item: {
+						count: 1
+						id: "examplemod:auto_hammer"
+					}
+					type: "item"
+				}
+			]
+			x: 3.0d
+			y: -0.75d
+		}
+		{
+			dependencies: ["7B70020300010000"]
+			id: "7B70020300040000"
+			rewards: [
+				{
+					count: 16
+					id: "7B7002050004000B"
+					item: "minecraft:redstone"
+					random_bonus: 16
+					type: "item"
+				}
+			]
+			tasks: [
+				{
+					count: 8L
+					id: "7B70020400040001"
+					item: {
+						count: 1
+						id: "examplemod:capacitor"
+					}
+					type: "item"
+				}
+			]
+			x: 1.5d
+			y: 0.75d
+		}
+		{
+			dependencies: ["7B70020300040000" "7B70010300070000"]
+			id: "7B70020300050000"
+			rewards: [
+				{
+					id: "7B7002050005000B"
+					type: "xp_levels"
+					xp_levels: 5
+				}
+			]
+			tasks: [
+				{
+					id: "7B70020400050001"
+					type: "energy"
+					value: 50000L
+				}
+			]
+			x: 3.0d
+			y: 0.75d
+		}
+		{
+			dependencies: ["7B70010300010000"]
+			id: "7B70020300060000"
+			rewards: [
+				{
+					count: 5
+					id: "7B7002050006000B"
+					item: "minecraft:bread"
+					type: "item"
+				}
+			]
+			tasks: [
+				{
+					dimension: "minecraft:overworld"
+					id: "7B70020400060001"
+					position: [100 64 -200]
+					radius: 10L
+					type: "location"
+				}
+			]
+			x: 0.0d
+			y: 0.75d
+		}
+		{
+			dependencies: ["7B70020300020000" "7B70020300050000"]
+			id: "7B70020300070000"
+			rewards: [
+				{
+					description: "Master machinist!"
+					id: "7B7002050007000B"
+					type: "toast"
+				}
+				{
+					count: 8
+					id: "7B7002050007000C"
+					item: "examplemod:machine_frame"
+					random_bonus: 4
+					type: "item"
+				}
+			]
+			tasks: [
+				{
+					advancement: "examplemod:master_machinist"
+					id: "7B70020400070001"
+					type: "advancement"
+				}
+			]
+			x: 4.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7B70020300070000" "7B70020300030000"]
+			id: "7B70020300080000"
+			rewards: [
+				{
+					id: "7B7002050008000B"
+					table_id: 8894609289826533379L
+					type: "choice"
+				}
+				{
+					id: "7B7002050008000C"
+					item: {
+						count: 1
+						id: "minecraft:nether_star"
+					}
+					team_reward: true
+					type: "item"
+				}
+				{
+					add: true
+					id: "7B7002050008000D"
+					stage: "examplemod_machines_complete"
+					type: "stage"
+				}
+			]
+			shape: "gear"
+			size: 2.0d
+			tasks: [
+				{
+					id: "7B70020400080001"
+					title: "Automate everything"
+					type: "checkmark"
+				}
+			]
+			x: 6.0d
+			y: 0.0d
+		}
+	]
+}

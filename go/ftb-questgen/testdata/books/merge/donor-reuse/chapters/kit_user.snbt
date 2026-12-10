@@ -1,0 +1,30 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "kit_user"
+	group: "7B72000100000001"
+	id: "7B72010200000001"
+	images: [ ]
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			id: "7B72010300010000"
+			rewards: [
+				{
+					id: "7B7201050001000B"
+					table_id: 2492709722703021786L
+					type: "choice"
+				}
+			]
+			tasks: [
+				{
+					id: "7B72010400010001"
+					type: "checkmark"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+}

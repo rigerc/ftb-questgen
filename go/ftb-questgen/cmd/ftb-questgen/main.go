@@ -55,7 +55,9 @@ func main() {
 		doctor()
 	case "build":
 		buildCmd(args)
-	case "spec", "scan", "lint", "layout", "merge", "verify":
+	case "merge":
+		mergeCmd(args)
+	case "spec", "scan", "lint", "layout", "verify":
 		sub := ""
 		if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 			sub = args[0]
