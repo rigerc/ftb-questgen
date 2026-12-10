@@ -157,6 +157,16 @@ func (st *lintState) lint() {
 	for _, lf := range b.Lang {
 		st.lintUnloadable("lang/"+lf.Locale+".snbt", lf.Bytes())
 	}
+	// Reward-table files carry object ids too (PLAN.md §6.13: a table id
+	// obeys the same [2, 2^63) rule — FTB regenerates a bad table id exactly
+	// like a quest id, taking every table_id ref with it). The Python oracle
+	// does NOT scan reward_tables here (its `texts` map is chapters + lang
+	// only), so this loop is a documented improvement over the oracle, not
+	// parity: a high-bit table id would otherwise load "successfully", orphan
+	// every referencing quest's table_id, and report a happy book.
+	for _, t := range b.Tables {
+		st.lintUnloadable("reward_tables/"+t.Filename, t.Bytes())
+	}
 }
 
 // lintChapter is the per-chapter pass: snbt_lint.py's collect_ids plus its

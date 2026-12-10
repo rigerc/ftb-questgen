@@ -255,6 +255,40 @@ func TestCaseCollisionIsHardError(t *testing.T) {
 	}
 }
 
+// TestRewardTablesCaseCollisionIsHardError covers the same rule for
+// reward_tables/ (PLAN.md §6.13: same rule as chapters). The collision is
+// built in a temp dir because committed case-colliding filenames cannot be
+// checked out on case-insensitive filesystems (macOS/Windows).
+func TestRewardTablesCaseCollisionIsHardError(t *testing.T) {
+	dir := t.TempDir()
+	for _, rel := range []string{"chapters"} {
+		if err := os.MkdirAll(filepath.Join(dir, rel), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	chapter := "{\n\tfilename: \"welcome\"\n\tid: \"1B1B1B1B1B1B1B1B\"\n\torder_index: 0\n\tquests: []\n}\n"
+	table := "{\n\tid: \"2297E2492DE046DA\"\n\tloot_size: 1\n\trewards: []\n}\n"
+	tablesDir := filepath.Join(dir, "reward_tables")
+	if err := os.MkdirAll(tablesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "chapters", "welcome.snbt"), []byte(chapter), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Caps.snbt", "caps.snbt"} {
+		if err := os.WriteFile(filepath.Join(tablesDir, name), []byte(table), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := Load(dir)
+	if err == nil {
+		t.Fatal("case-colliding reward_tables filenames must fail to load")
+	}
+	if !strings.Contains(err.Error(), "case") {
+		t.Fatalf("error should mention case collision: %v", err)
+	}
+}
+
 func TestChaptersSortedByFilename(t *testing.T) {
 	// merged has chapters welcome.snbt and fixture_mod_progression.snbt; the
 	// loaded order must be byte-order sorted: fixture... < welcome...

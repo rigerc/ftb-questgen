@@ -147,6 +147,10 @@ type Table struct {
 // Doc returns the table's full parsed document.
 func (t Table) Doc() *snbt.Compound { return t.raw.doc }
 
+// Bytes re-emits the table's file verbatim (same contract as Chapter.Bytes:
+// the lexical audits in internal/gates scan this text).
+func (t Table) Bytes() []byte { return t.raw.bytes() }
+
 // RawID and ID mirror the chapter id rules (the table's own id).
 func (t Table) RawID() string { return scalarText(t.raw.doc, "id") }
 

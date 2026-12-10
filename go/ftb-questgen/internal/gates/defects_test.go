@@ -26,7 +26,11 @@ import (
 //	r9:  R3 warn + R8 malformed + R9 x2                  — identical here
 //	r10: R10 warn + R13 hard                             — identical here
 //	r11: R11 + (R18 hard — M6)                           — R11 identical
-//	r13: R13 x2, with line numbers                       — identical here
+//	r13: R13 x2, with line numbers                       — identical here;
+//	      the r13 book also carries a reward_tables/ file
+//	      whose high-bit table id Go flags and the
+//	      oracle cannot (R13 scans chapters + lang
+//	      only there) — Go-beyond-oracle, per §6.13
 //
 // Message text mirrors the oracle's wording; string values render with Go
 // %q (double quotes) where Python's !r uses single quotes — cosmetic only,
@@ -80,6 +84,12 @@ func TestDefectFixtures(t *testing.T) {
 		{"r13", []string{
 			`R13|hard|highbit.snbt|4|id 93DF3A1D114E8021 is >= 2^63 — FTB Quests will discard and regenerate it on load|93DF3A1D114E8021`,
 			`R13|hard|lang/en_us.snbt|2|id 93DF3A1D114E8021 is >= 2^63 — FTB Quests will discard and regenerate it on load|93DF3A1D114E8021`,
+			// The reward_tables finding is Go-beyond-oracle: Python's R13
+			// scans chapters + lang only (its `texts` map has no table
+			// files), so the oracle misses a high-bit TABLE id. Recorded
+			// here per PLAN §6.13 — a bad table id takes every table_id
+			// ref with it on load.
+			`R13|hard|reward_tables/badcrate.snbt|2|id D4D4D4D4D4D4D4D4 is >= 2^63 — FTB Quests will discard and regenerate it on load|D4D4D4D4D4D4D4D4`,
 		}},
 	}
 	for _, tc := range cases {
