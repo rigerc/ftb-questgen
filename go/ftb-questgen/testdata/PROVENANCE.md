@@ -9,10 +9,31 @@ Every fixture book here must be traceable, and small. Record:
 | `books/merged/` | skill selftest golden `skill/scripts/tests/golden/merged` — merge output, CRLF; its `lang/en_us.snbt` carries the known stray-comma defect (preserved verbatim by the parser, not fixed here) | ids restamped by the merge tool |
 | `books/inline/` | crafted inline-style book (no lang dir, title/description in the chapter) | all content synthetic |
 | `books/case-collision/` | crafted from `books/host-crlf/chapters/welcome.snbt`: `Caps.snbt` + `caps.snbt` must fail to load | — |
+| `books/qbedit-grid/chapters/from_nothing.snbt` | vendored qbedit study copy (MIT) `snbt/test_chapter.snbt` — a real hand-made grid chapter (Ex Nihilo Ad Omnia "From Nothing", 29 quests), renamed to its `filename` field; the M3 real-grid layout donor | none |
 | `books/defects/<rule>/` (r1–r13) | crafted one-book-per-rule negative fixtures (M2, PLAN §10, issue ftb-ques-ist), including the pack-b defect shapes (high-bit id in r13, templating residue in r9, dangling `table_id` in r8); each was run through the Python oracle first — `internal/gates` defects_test.go records the oracle's printed findings per fixture | all content synthetic |
 | `snbt/test_rt.snbt` | vendored qbedit study copy (MIT, gitignored) — Quantum Skies v0.7.0 `introduction` chapter, multi-line LF | none |
 | `snbt/test_rt2.snbt` | same chapter in qbedit's single-line form (no trailing newline, `\r` escapes inside strings) | none |
 | `snbt/edge_lf.snbt` / `snbt/edge_crlf.snbt` | crafted edge fixture: comments, escapes, unicode, number suffixes, empty containers, quoted keys, `-`/`#` no-id forms, trailing comma; identical content in LF and CRLF | all content synthetic |
+
+## layout/ fixtures (internal/layout, M3)
+
+Single chapter files (the geometry gate runs per chapter); each was run
+through the canonical Python oracle first
+(`minecraft/.agnostic-ai/skills/questgen/scripts/layout_check.py`, the copy
+with the FUQ L9/L10 rules) and the oracle's printed findings are pinned in
+`internal/layout/layout_test.go`. The `testdata/.gitattributes` `*.snbt -text`
+rule covers this directory too.
+
+| path | covers |
+|---|---|
+| `layout/touching.snbt` | nodes exactly one grid cell apart (`max(dx,dy)/min(size) == 1.0`, the PLAN §0 floor) must PASS — no findings |
+| `layout/overlap.snbt` | two nodes closer than `0.75 × min(size)` in both axes: hard L1 naming both ids |
+| `layout/stacked.snbt` | two quests at the same x/y: hard L2; the decorative image also parked at `0,0` is NOT a node and is not flagged |
+| `layout/decor.snbt` | three decorative images (two stacked at `0,0`, one without x/y) must PASS — never nodes |
+| `layout/orphan.snbt` | a quest with no dependency edge in or out: warn L4 |
+| `layout/crossing.snbt` | a dependency line passing under an unrelated quest: warn L9 |
+| `layout/redundant.snbt` | a dependency already implied by a sibling dependency: warn L10 (and the L10 finding shadows the L9 crossing on the same edge, as in the oracle) |
+| `layout/hidden.snbt` | same shape as `crossing.snbt` with `default_hide_dependency_lines: true` — L9 must not fire (nothing is drawn) |
 
 - **source**: pack + version, or the generator and seed that produced it.
 - **stripped**: what was removed (instance settings, `options.txt`, player data).

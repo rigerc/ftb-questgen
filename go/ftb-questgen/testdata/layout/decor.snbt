@@ -1,0 +1,44 @@
+{
+	default_hide_dependency_lines: false
+	filename: "decor"
+	id: "3A00000000000041"
+	images: [
+		{
+			id: "3A00000000000042"
+			image: "autoquestgen:textures/panel.png"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000043"
+			image: "autoquestgen:textures/panel.png"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000044"
+			image: "autoquestgen:textures/panel.png"
+		}
+	]
+	quests: [
+		{
+			id: "3A00000000000045"
+			tasks: [{
+					id: "3A00000000000046"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000045"]
+			id: "3A00000000000047"
+			tasks: [{
+					id: "3A00000000000048"
+					type: "checkmark"
+				}]
+			x: 3.0d
+			y: 0.0d
+		}
+	]
+}

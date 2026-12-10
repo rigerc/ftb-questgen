@@ -1,0 +1,26 @@
+{
+	default_hide_dependency_lines: false
+	filename: "touching"
+	id: "3A00000000000031"
+	quests: [
+		{
+			id: "3A00000000000032"
+			tasks: [{
+					id: "3A00000000000033"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000032"]
+			id: "3A00000000000034"
+			tasks: [{
+					id: "3A00000000000035"
+					type: "checkmark"
+				}]
+			x: 1.0d
+			y: 0.0d
+		}
+	]
+}

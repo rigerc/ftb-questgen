@@ -1,0 +1,36 @@
+{
+	default_hide_dependency_lines: false
+	filename: "redundant"
+	id: "3A00000000000051"
+	quests: [
+		{
+			id: "3A00000000000052"
+			tasks: [{
+					id: "3A00000000000053"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000052"]
+			id: "3A00000000000054"
+			tasks: [{
+					id: "3A00000000000055"
+					type: "checkmark"
+				}]
+			x: 1.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000052" "3A00000000000054"]
+			id: "3A00000000000056"
+			tasks: [{
+					id: "3A00000000000057"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+	]
+}

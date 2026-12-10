@@ -1,0 +1,35 @@
+{
+	default_hide_dependency_lines: true
+	filename: "hidden"
+	id: "3A00000000000071"
+	quests: [
+		{
+			id: "3A00000000000072"
+			tasks: [{
+					id: "3A00000000000073"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000072"]
+			id: "3A00000000000074"
+			tasks: [{
+					id: "3A00000000000075"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000076"
+			tasks: [{
+					id: "3A00000000000077"
+					type: "checkmark"
+				}]
+			x: 1.0d
+			y: 0.0d
+		}
+	]
+}

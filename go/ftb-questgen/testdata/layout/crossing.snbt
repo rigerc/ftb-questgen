@@ -1,0 +1,35 @@
+{
+	default_hide_dependency_lines: false
+	filename: "crossing"
+	id: "3A00000000000061"
+	quests: [
+		{
+			id: "3A00000000000062"
+			tasks: [{
+					id: "3A00000000000063"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000062"]
+			id: "3A00000000000064"
+			tasks: [{
+					id: "3A00000000000065"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000066"
+			tasks: [{
+					id: "3A00000000000067"
+					type: "checkmark"
+				}]
+			x: 1.0d
+			y: 0.0d
+		}
+	]
+}

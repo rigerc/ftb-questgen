@@ -1,0 +1,25 @@
+{
+	default_hide_dependency_lines: false
+	filename: "overlap"
+	id: "3A00000000000001"
+	quests: [
+		{
+			id: "3A00000000000002"
+			tasks: [{
+					id: "3A00000000000003"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000004"
+			tasks: [{
+					id: "3A00000000000005"
+					type: "checkmark"
+				}]
+			x: 0.5d
+			y: 0.0d
+		}
+	]
+}
