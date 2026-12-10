@@ -1,0 +1,11 @@
+{
+  "title": "Bad Image Bounds",
+  "chapter": "questlog:core",
+  "sort_order": 3,
+  "description": "A [zero](image:minecraft:textures/gui/icon.png:0:16) image and a [tall](image:minecraft:textures/gui/icon.png:16:tall) image.",
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

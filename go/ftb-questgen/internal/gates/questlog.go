@@ -920,11 +920,26 @@ func qlQuestlogPath(id string) (string, bool) {
 	return path, true
 }
 
-// lintQuestRefs is QL3: `quest_complete.quest` values and rich-text
-// `[text](quest:<id>)` links must resolve to an emitted quest file. A dangling
-// target is a HARD error — Questlog silently omits the quest rather than
-// reporting a missing reference.
-var qlQuestLinkPattern = regexp.MustCompile(`\[[^\]]*\]\(quest:([^)\s]+)\)`)
+// lintQuestRefs is QL3: `quest_complete.quest` values, rich-text
+// `[text](quest:<id>)` links and rich-text `[text](image:...)` links are
+// validated. A dangling quest target is a HARD error — Questlog silently omits
+// the referenced quest rather than reporting a missing reference. A malformed
+// image target is a WARN: it is display-only, the quest itself still loads, and
+// the reference examples make a typo the likely cause.
+//
+// Image forms (the `description` rich-text row in
+// skill/references/questlog-format.md's Quest Fields table):
+//
+//	image:<namespace:path>                        hover image
+//	image:<namespace:path>:<width>:<height>       static render bounds
+//	image:<namespace:path>:<w>:<h>:<frames>:<ms>  animated spritesheet
+//
+// A `.png` suffix is the reference examples' convention, not a requirement,
+// so it is not enforced.
+var (
+	qlRichTextLinkPattern     = regexp.MustCompile(`\[[^\]]*\]\(([^)\s]+)\)`)
+	qlResourceLocationPattern = regexp.MustCompile(`^[a-z0-9_.-]+:[a-z0-9/._-]+$`)
+)
 
 func (st *qlState) lintQuestRefs() {
 	quests := map[string]bool{}
@@ -953,11 +968,21 @@ func (st *qlState) lintQuestRefs() {
 			}
 		})
 		for _, t := range qlTexts(f.doc) {
-			for _, m := range qlQuestLinkPattern.FindAllStringSubmatch(t.text, -1) {
-				if !qlQuestResolves(quests, m[1]) {
-					st.addAt(Finding{Rule: QL3, Severity: Hard, File: f.rel,
-						Subjects: []string{m[1]}}, t.ptr,
-						fmt.Sprintf("quest link %q does not resolve to an emitted quest file", m[1]))
+			for _, m := range qlRichTextLinkPattern.FindAllStringSubmatch(t.text, -1) {
+				target := m[1]
+				switch {
+				case strings.HasPrefix(target, "quest:"):
+					ref := strings.TrimPrefix(target, "quest:")
+					if !qlQuestResolves(quests, ref) {
+						st.addAt(Finding{Rule: QL3, Severity: Hard, File: f.rel,
+							Subjects: []string{ref}}, t.ptr,
+							fmt.Sprintf("quest link %q does not resolve to an emitted quest file", ref))
+					}
+				case strings.HasPrefix(target, "image:"):
+					if msg := qlImageLinkProblem(target); msg != "" {
+						st.addAt(Finding{Rule: QL3, Severity: Warn, File: f.rel,
+							Subjects: []string{target}}, t.ptr, msg)
+					}
 				}
 			}
 		}
@@ -979,6 +1004,40 @@ func qlQuestResolves(quests map[string]bool, ref string) bool {
 		return quests[path]
 	}
 	return quests[ref]
+}
+
+// qlImageLinkProblem returns the reason an `image:` rich-text target is
+// malformed, or "" when it is well formed. The first defect wins, so one link
+// produces at most one finding (a description with several links reports each
+// link once rather than multiplying the findings).
+func qlImageLinkProblem(target string) string {
+	parts := strings.Split(strings.TrimPrefix(target, "image:"), ":")
+	if len(parts) < 2 || !qlResourceLocationPattern.MatchString(parts[0]+":"+parts[1]) {
+		return fmt.Sprintf("image link %q is not a valid resource location (want lowercase namespace:path)", target)
+	}
+	switch len(parts) {
+	case 2: // hover image
+		return ""
+	case 4: // static form: width, height
+		return qlImageNumbersProblem(target, parts[2:], "width", "height")
+	case 6: // animated form: width, height, frames, frame_time
+		return qlImageNumbersProblem(target, parts[2:], "width", "height", "frames", "frame_time")
+	default:
+		return fmt.Sprintf("image link %q is malformed (want image:<namespace:path>[:width:height[:frames:frame_time]])", target)
+	}
+}
+
+// qlImageNumbersProblem checks that each trailing image-link segment is a
+// positive integer. `frames` is allowed to be 1 (the badge model's default),
+// and `frame_time` is milliseconds, so both share the same > 0 rule.
+func qlImageNumbersProblem(target string, raw []string, fields ...string) string {
+	for i, field := range fields {
+		n, err := strconv.ParseInt(raw[i], 10, 64)
+		if err != nil || n < 1 {
+			return fmt.Sprintf("image link %q %s must be a positive integer (got %q)", target, field, raw[i])
+		}
+	}
+	return ""
 }
 
 // lintItems is QL4. Without a manifest it reports the skip (WARN, never an

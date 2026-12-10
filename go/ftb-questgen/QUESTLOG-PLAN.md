@@ -178,7 +178,7 @@ Deterministic, offline, JSON-file based. `lint --target questlog <staging-dir>`:
 |---|---|
 | QL1 | file/id sanity: `[a-z0-9_./-]` paths, no case collisions, no `.json` left in ids, chapter refs in `chapter` resolve to `chapters/` files |
 | QL2 | objective/reward types exist in the Questlog registry; required fields present; unknown fields error (spec-first strictness; Questlog itself would ignore them). **Engine: the pinned draft-2020-12 schemas in `schemas/questlog/`, validated with `github.com/santhosh-tekuri/jsonschema/v6`** — the structured `ValidationError` cause tree becomes findings with json-pointer provenance; QL1/QL3–QL10 stay hand-rolled (see `schemas/questlog/README.md`) |
-| QL3 | every `quest_complete` / rich-text `quest:` link resolves to an emitted quest file — dangling refs are hard errors, not missing quests on load |
+| QL3 | every `quest_complete` / rich-text `quest:` link resolves to an emitted quest file — dangling refs are hard errors, not missing quests on load. Landed: rich-text `image:` links are validated too — hover (`ns:path`), static bounds (`:width:height`) and animated (`:frames:frame_time`) forms; a malformed target is a WARN (display-only, the quest still loads) naming the quest file and pointer, while a dangling `quest:` link stays hard; fixture `testdata/questlog-lint/ql3-links` |
 | QL4 | item ids referenced anywhere exist in the pack manifest (`--items`), reusing the M7 manifest, closing the registry-reference hole offline |
 | QL5 | **cycle detection** over the `quest_complete` requirement graph — a cycle is unwinnable and Questlog will not warn; hard exit 3 |
 | QL6 | reachability: quests unreachable from the (cycle-free) roots are reported; unobtainable/lore quests are whitelisted via their spec marker |

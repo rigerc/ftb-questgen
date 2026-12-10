@@ -106,6 +106,18 @@ func TestQuestlogGateFixtures(t *testing.T) {
 			},
 		},
 		{
+			name:  "QL3 rich-text image links",
+			dir:   "ql3-links",
+			items: tdQuestlogItems,
+			want: []string{
+				`QL3|WARN|quests/core/bad_animated.json|image link "image:minecraft:textures/gui/anim.png:16:16:0:100" frames must be a positive integer (got "0") (at /description)`,
+				`QL3|WARN|quests/core/bad_animated.json|image link "image:minecraft:textures/gui/anim.png:16:16:4:12.5" frame_time must be a positive integer (got "12.5") (at /description)`,
+				`QL3|WARN|quests/core/bad_bounds.json|image link "image:minecraft:textures/gui/icon.png:0:16" width must be a positive integer (got "0") (at /description)`,
+				`QL3|WARN|quests/core/bad_bounds.json|image link "image:minecraft:textures/gui/icon.png:16:tall" height must be a positive integer (got "tall") (at /description)`,
+				`QL3|WARN|quests/core/bad_charset.json|image link "image:minecraft:Textures/Gui/Icon.png" is not a valid resource location (want lowercase namespace:path) (at /description)`,
+			},
+		},
+		{
 			name:  "QL4 item absent from manifest",
 			dir:   "ql4-item",
 			items: tdQuestlogItems,

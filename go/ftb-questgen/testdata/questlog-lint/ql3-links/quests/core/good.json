@@ -1,0 +1,11 @@
+{
+  "title": "Good Links",
+  "chapter": "questlog:core",
+  "sort_order": 1,
+  "description": "A [hover](image:minecraft:textures/gui/icon.png) image, a [static](image:minecraft:textures/gui/icon.png:16:16) image, an [animated](image:minecraft:textures/gui/anim.png:16:16:4:100) image, a [one-frame](image:minecraft:textures/gui/anim:16:16:1:100) image (no .png suffix, frames 1) and a [quest](quest:core/good).",
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

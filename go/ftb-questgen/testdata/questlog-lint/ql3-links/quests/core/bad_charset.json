@@ -1,0 +1,11 @@
+{
+  "title": "Bad Image Charset",
+  "chapter": "questlog:core",
+  "sort_order": 2,
+  "description": "A [bad](image:minecraft:Textures/Gui/Icon.png) image next to a [good quest](quest:core/good).",
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

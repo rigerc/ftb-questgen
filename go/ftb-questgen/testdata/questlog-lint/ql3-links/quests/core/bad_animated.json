@@ -1,0 +1,11 @@
+{
+  "title": "Bad Animated Image",
+  "chapter": "questlog:core",
+  "sort_order": 4,
+  "description": "An [empty](image:minecraft:textures/gui/anim.png:16:16:0:100) sheet and a [float](image:minecraft:textures/gui/anim.png:16:16:4:12.5) delay.",
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}
