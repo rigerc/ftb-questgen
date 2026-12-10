@@ -214,7 +214,7 @@ cmd/ftb-questgen/        CLI: subcommand dispatch, flag parsing, exit codes
 internal/snbt/           tokenizer, parser, writer; document model preserving unknowns
 internal/book/           chapters, quests, tasks, rewards, groups, lang; load/save
 internal/style/          lang-style vs inline-style detection, text placement
-internal/ids/            63-bit id minting, safe repair, deterministic restamp
+internal/ids/            computed qid allocation (§6.5/§8), seeded sha256 mint/restamp, safe repair
 internal/schema/         task/reward type registry + required fields, shape names
 internal/spec/           spec schema, decode, validation, item-id resolution
 internal/pack/           jar scanning: items, recipes, tags, nested jars
@@ -266,6 +266,8 @@ type ID uint64                                          // never built without P
 
 `ids.ID` is a distinct type so the 2^63 rule cannot be violated by accident:
 `ids.Parse(string) (ID, error)` rejects `>= 2^63`, `ids.New(seed)` mints in `[2, 2^63)`.
+Computed qid ids (§6.5/§8) satisfy the same rule by construction — the marker byte `7B`
+keeps them positive — and are built through the same type.
 
 ## 6. Core decisions
 
@@ -278,9 +280,20 @@ type ID uint64                                          // never built without P
    `lang/<locale>.snbt` keys from the first write; inline-style books keep inline text.
 4. **Line endings are data.** Detect the book's majority ending (per file, not per line),
    converge touched files, never leave a mix.
-5. **Ids.** `New(seed)` = `sha256("key\x1fseed")`, first 16 hex, sign bit masked, and bumped
-   out of `{0,1}`. `Restamp(old, seed)` = the same over `key:old`, so a re-run is stable and
-   distinct per key.
+5. **Ids, two schemes.** *Generated content* uses the **computed qid scheme**
+   (`7B MM CC TT AAAA BBBB`, FUQ's `qid.py`; the skill's `fuqids.py`): ids are derived
+   from where the object sits — module, chapter slot, type, owner, index — with
+   **modules 0x70–0x7F reserved for generated content**, so a generated id can never
+   meet a FUQ library module, another pack's content, or a hand-minted random id, and
+   renumbering is **conservative**: an id already correct for its module/chapter/slot
+   is kept, so a re-merge or a grown chapter renumbers only what moved and player
+   progress (keyed on quest ids) survives. The full allocation rule is in §8; M4
+   (spec/emit) and M7 (gen) mint generated ids this way. The **seeded sha256 path
+   stays** where the skill keeps it: whole-book restamps and restamping foreign
+   donors that are not on the scheme — `New(seed)` = `sha256("key\x1fseed")`, first 16
+   hex, sign bit masked, bumped out of `{0,1}`; `Restamp(old, seed)` = the same over
+   `key:old`, so a re-run is stable and distinct per key (`restamp_book.py --seed` is
+   the reference; `--module` is the computed path).
 6. **Geometry is the layout oracle.** The emitter places nodes from the DAG
    (`x = depth × 2.2`, siblings `2.2` apart) and runs `layout` on its own output; a hard
    finding fails the build.
@@ -307,8 +320,8 @@ type ID uint64                                          // never built without P
 | **M1** | `internal/snbt` + `internal/book` + `internal/fsutil` | parse every chapter of a real **CRLF** 26-chapter book and re-emit **byte-identical** on all three OSes; `-`/`#` ids tolerated; unquoted longs survive; case-collision fixture errors. Landed: trivia-preserving document model (every whitespace/comment/comma run stored verbatim, incl. file-level lead/trail trivia); round-trip goldens in `testdata/` (host-crlf, donor, merged, inline, qbedit `test_rt*.snbt`, edge LF+CRLF). The 26-chapter book itself is not committable; the largest real chapter here is qbedit's `test_rt.snbt` plus the CRLF fixture book. The parser also preserves the merged-book lang artifact's stray commas/comments verbatim. |
 | **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec`. Landed: `ids` is a distinct ID type — `Parse` rejects `>= 2^63` as an error (never a wrapped value) and rejects the `-`/`#` no-id forms (documented there: the book layer normalizes both to `""`, settling the M1 open question); `New(key, seed)` = sha256 over `"key\x1fseed"` bumped out of {0,1} (FTB's minting domain; Python's `new_id` only lifts 0→1 — divergence noted, p ≈ 2⁻⁶²), `Restamp(old, key, seed)` hashes `"key:old"` so the restamped goldens reproduce byte-for-byte (pinned against `restamp_book.py` vectors); `gates` implements R1–R13 with the `Finding` type shared with layout. Parity: host-crlf, merged, inline exact; donor exact except the three Python findings caused by its ±7-line `image:`-proximity false positive (documented in `TestParityDonorBook`); R6 resolves real quest-level cycles (the Python chapter-stem graph cannot — `TestDefectFixtures/r6` proves it). Twelve one-book-per-rule negative fixtures in `testdata/books/defects/`, each run through the Python oracle before the Go expectation was written. |
 | **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
-| **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; output lints and lays out clean; both style fixtures load |
-| **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers |
+| **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; generated ids are computed qids on the §8 scheme (module from the spec, reserved block 0x70–0x7F); output lints and lays out clean; both style fixtures load |
+| **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path |
 | **M6** | `internal/gates` R14–R19 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19); `--strict` promotes the warn rules; the §1.7 rules (unescaped `&`/`{`, `stage` tasks) land here once the pins settle them |
 | **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` fails on an item the pack lacks; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
 | **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
@@ -319,12 +332,39 @@ Each milestone is shippable on its own and leaves `go test ./...` green on the C
 ## 8. Generation (M7)
 
 `ftb-questgen generate --pack <mods> --mod <modid> [--out spec/] [--density N]
-[--max-depth D] [--seed S]`
+[--max-depth D] [--module 0x70]`
 
 Generation is a **pack-scan → spec** compiler, and a spec is always its output — never a
 book. A human reviews the spec before `build` touches anything mergeable. Everything here
-is deterministic: same pack + flags + seed ⇒ byte-identical spec (recipe iteration in
-registry-name byte order; the seed feeds id minting only, exactly like `build`).
+is deterministic: same pack + flags + module ⇒ byte-identical spec (recipe iteration in
+registry-name byte order; ids are computed from position, not minted from a seed — see
+**Ids** below; `--seed` remains the merge-side flag for restamping a *foreign* donor).
+
+**Ids.** Generated chapters, quests, tasks and rewards get **computed ids on the FUQ qid
+scheme** (`7B MM CC TT AAAA BBBB` — the scheme `fuqids.py` computes and the parity oracle
+now produces), not seeded-random ones:
+
+- byte 0 is the constant marker `7B`, so every id's first hex digit is ≤ 7 and
+  serialises as a clean positive long — the R13/`ids.Parse` domain by construction;
+- `MM` is the module number; generated content claims the reserved block
+  **0x70–0x7F** (one module per generated chapter line, `generate --module`, default
+  `0x70`), so generated ids can never collide with FUQ library modules (low numbers),
+  another pack's content, or a hand-minted random id;
+- `CC` is the chapter slot within the module (`00` = module-wide);
+- `TT` is the object type, stable codes: chapter `02`, quest `03`, task `04`,
+  reward `05`, chapter_group `01`, reward_table `06`;
+- `AAAA` is the owner (the quest's number within the chapter; for tables and groups,
+  the table/group number), `BBBB` the index within the owner — rewards start at
+  **index 10** so a reward id is visually distinct from its quest's task ids.
+
+Renumbering is **conservative** (FUQ's `import_chapter.py` rule, the skill's
+`chapter_remap`): an id already correct for its module/chapter/slot is kept, so
+re-merging the same donor or growing a chapter renumbers only what moved — and player
+progress, keyed on quest ids and `quest.<id>.*` lang keys, survives. Chapter-group and
+reward-table ids are module-wide (`CC = 00`); a quest's `table_id` long is the table
+id's signed-long form. The seeded sha256 path (§6.5) does **not** mint generated ids —
+it stays for whole-book restamps and foreign (non-scheme) donors, exactly the split the
+skill ships between `fuqids.py` and `restamp_book.py --seed`.
 
 **The recipe graph.** `internal/pack` already scans items, recipes and tags. On top of
 that:
