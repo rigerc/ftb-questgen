@@ -35,8 +35,10 @@ test and run with neither present. What they are for:
   the parity acceptance in M2/M3/M8 is measured against them.
 - *Fixtures.* `skill/scripts/tests/fixtures/` and the pack-b defect books migrate into
   `testdata/`; the scripts' selftest tiers map to Go test files.
-- *Pitfalls, not patterns.* Regex SNBT parsing, `pgrep` client detection, shell/venv
-  orchestration are what went wrong in Python — each has a named replacement in §4/§6.
+- *Pitfalls, not patterns.* Regex SNBT parsing (the pre-FUQ scripts; the current skill
+  parses through the vendored FUQ engine instead — Go replaces both with a native parser
+  in `internal/snbt`), `pgrep` client detection, shell/venv orchestration are what went
+  wrong in Python — each has a named replacement in §4/§6.
   Copy the intent, never the implementation.
 
 Measured facts this plan is built on (from the `pack-b` runs, the Python skill, and the
@@ -63,7 +65,7 @@ earlier prose, and the upstream source settles the remaining questions.
 | `skills/questgen/references/snbt-format.md` | current skill | SNBT grammar, id format, item-object shapes, localization file layout |
 | `skills/questgen/references/tasks-and-rewards.md` | current skill | 11 task types, 12 reward types, required fields per type |
 | `skills/questgen/references/styling.md` | current skill | shapes, sizes, themes, color/icon modifiers |
-| `skill/scripts/*.py` | working tool (see §0 reference policy) | behavioral reference and parity oracle: lint findings (R1–R19 in this snapshot; the canonical skill is at R1–R20), layout thresholds, merge/restamp semantics, balance flags, fixtures |
+| `skill/scripts/*.py` | working tool (see §0 reference policy) | behavioral reference and parity oracle: lint findings (R1–R20 since the snapshot synced the canonical FUQ skill), layout thresholds, merge/restamp semantics, balance flags, fixtures |
 | AutoQuestGen (`work/AutoQuestGen`) | commit `e03fc55639ab8bdeaf7ba9ec936fd2b5a5f8bce6` (per `skill/scripts/bootstrap.sh`) | draft-source reference only; its heuristics and its build path are explicitly not ported (§0) |
 | `FTBTeam/FTB-Quests` | tag **`v2101.1.40`** (1.21.1) | `BaseQuestFile`, `QuestObjectBase`, `Chapter`, `Quest`, `Task`, `Reward`, `TranslationKey` |
 | `FTBTeam/FTB-Quests` | tag **`v2001.4.22`** (1.20.1) | same, for the inline-text generation |
@@ -77,10 +79,10 @@ revisions of this plan still listed as open or candidate: computed ids on the qi
 scheme with the reserved module block (§6.5, §8), R20 silent task types verified
 against a live server (§1.7), build-once item manifests (§1.7, §8), the
 canonical-writer write policy (§6.2, M5), and a throwaway-server testbed tier
-(§1.7, §10). This repo's `skill/` snapshot predates that refactor — where the
-snapshot and the canonical skill disagree, the canonical skill wins, and where a
-row below understates the skill's current behavior the skill is the oracle: the
-row describes what Go must reach, not less.
+(§1.7, §10). This repo's `skill/` snapshot is now synced to that canonical skill
+(`docs: sync skill snapshot from canonical questgen (FUQ P0–P6)`) — the snapshot and the
+canonical skill agree, and where a row below understates the skill's current behavior the
+skill is the oracle: the row describes what Go must reach, not less.
 
 **Do not use `main`.** It is the MC 26.1 line (mod version 10) and has moved on from the
 format we write; it is useful only to see where the format is going.
@@ -539,8 +541,10 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 
 ## 13. Deliberately not ported
 
-Line-for-line ports of `skill/scripts/` internals (regex SNBT parsing, `pgrep` client
-detection, shell/venv orchestration) — they are reference behavior under the §0 policy;
+Line-for-line ports of `skill/scripts/` internals (the pre-FUQ scripts' regex SNBT
+parsing — the current skill parses through the vendored FUQ engine, and Go replaces that
+whole dependency with `internal/snbt` — plus `pgrep` client detection, shell/venv
+orchestration) — they are reference behavior under the §0 policy;
 each has a named replacement in §4/§6.
 
 GUI, prompt builders, scene editor, art browser, decor assets (102 MB), shop, campaign arc,
