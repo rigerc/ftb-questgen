@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"ftb-questgen/internal/pack"
+	"ftb-questgen/internal/schema"
 	"ftb-questgen/internal/spec"
 )
 
@@ -34,18 +35,23 @@ func specCheckCmd(args []string) {
 		fmt.Fprint(fs.Output(), `spec check — validate a quest spec against the schema and the pack
 
 Usage:
-  ftb-questgen spec check <spec.json> [--items items.json] [--mods DIR]
+  ftb-questgen spec check <spec.json> [--target ftb|questlog]
+                            [--items items.json] [--mods DIR]
 
-Structural errors (unknown keys, unresolvable dependencies or table
-refs) are fatal. Unknown ITEM ids are warnings: the item check runs on
-the item manifest (--items, or $FTBQ_ITEMS_MANIFEST) when one is given,
-else on a live jar scan (--mods), and says which source ran. TODO:<key>
-prose tokens are draft placeholders and are reported as such.
+The spec's own target marker wins; --target is the default for a spec
+that omits it and a guard that an explicit marker agrees (one target per
+spec). Structural errors (unknown keys, wrong-target fields,
+unresolvable dependencies or table refs) are fatal. Unknown ITEM ids are
+warnings: the item check runs on the item manifest (--items, or
+$FTBQ_ITEMS_MANIFEST) when one is given, else on a live jar scan (--mods),
+and says which source ran. TODO:<key> prose tokens are draft
+placeholders and are reported as such.
 `)
 		fs.PrintDefaults()
 	}
 	itemsFlag := fs.String("items", "", "item manifest (pack manifest build) to check against")
 	modsFlag := fs.String("mods", "", "mods directory for the live jar-scan fallback")
+	targetFlag := fs.String("target", string(schema.TargetFTB), "spec target: ftb|questlog (default ftb; an explicit spec target must agree)")
 	flags, positional := splitFlagsAndPositional(args)
 	if err := fs.Parse(flags); err != nil {
 		exitf(2, "spec check: %v", err)
@@ -56,12 +62,33 @@ prose tokens are draft placeholders and are reported as such.
 	}
 	specPath := positional[0]
 
+	var target schema.Target
+	switch *targetFlag {
+	case string(schema.TargetFTB):
+		target = schema.TargetFTB
+	case string(schema.TargetQuestlog):
+		target = schema.TargetQuestlog
+	default:
+		exitf(2, "spec check: --target %q is not \"ftb\" or \"questlog\"", *targetFlag)
+	}
+	targetSet := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "target" {
+			targetSet = true
+		}
+	})
+
 	// --- structural validation --------------------------------------------
 	data, err := os.ReadFile(specPath)
 	if err != nil {
 		exitf(1, "spec check: read spec: %v", err)
 	}
-	sp, err := spec.Decode(data)
+	var sp *spec.Spec
+	if targetSet {
+		sp, err = spec.DecodeAs(data, target)
+	} else {
+		sp, err = spec.Decode(data)
+	}
 	if err != nil {
 		exitf(1, "spec check: %s: %v", filepath.Base(specPath), err)
 	}
@@ -73,8 +100,9 @@ prose tokens are draft placeholders and are reported as such.
 		exitf(1, "spec check: %s is not valid:\n%s", filepath.Base(specPath), strings.Join(lines, "\n"))
 	}
 
-	// --- prose placeholders -------------------------------------------------
+	// --- prose placeholders / target warnings -------------------------------
 	var warns []string
+	warns = append(warns, spec.Warnings(sp)...)
 	todos := countTODOTokens(sp)
 	if todos > 0 {
 		warns = append(warns, fmt.Sprintf("%d TODO:<key> prose placeholder(s) — expected in a draft; they become R9 findings if they reach a book", todos))

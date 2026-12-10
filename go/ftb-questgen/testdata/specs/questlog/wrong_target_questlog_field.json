@@ -1,0 +1,17 @@
+{
+	"chapters": [
+		{
+			"filename": "legacy",
+			"quests": [
+				{
+					"id": "sorting",
+					"title": "Sorting",
+					"sort_order": 3,
+					"tasks": [
+						{"type": "checkmark"}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,19 @@
+{
+	"target": "questlog",
+	"chapters": [
+		{
+			"filename": "layout",
+			"name": "Layout",
+			"quests": [
+				{
+					"id": "lost_shape",
+					"title": "Lost Shape",
+					"shape": "rounded_square",
+					"objectives": [
+						{"type": "questlog:item_obtain", "item": "minecraft:apple"}
+					]
+				}
+			]
+		}
+	]
+}

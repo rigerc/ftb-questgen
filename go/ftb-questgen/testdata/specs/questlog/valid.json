@@ -1,0 +1,72 @@
+{
+	"schema": "questgen-spec/1",
+	"target": "questlog",
+	"chapters": [
+		{
+			"filename": "create",
+			"number": 1,
+			"name": "Create",
+			"icon": "create:cogwheel",
+			"default_chapter": true,
+			"quests": [
+				{
+					"id": "cogwheels",
+					"title": "Cogwheels",
+					"description": ["Make your first cogwheel."],
+					"icon": "create:cogwheel",
+					"sort_order": 1000,
+					"objectives": [
+						{"type": "questlog:item_obtain", "item": "create:cogwheel", "required_amount": 2}
+					],
+					"rewards": [
+						{"type": "questlog:item", "item": "create:cogwheel", "count": 2},
+						{"type": "questlog:experience", "experience": 10}
+					]
+				},
+				{
+					"id": "water_wheel",
+					"title": "Water Wheel",
+					"dependencies": ["cogwheels"],
+					"hidden": false,
+					"include_in_main": true,
+					"toast_on_unlock": true,
+					"toast_on_complete": true,
+					"show_popup_on_unlock": false,
+					"objectives": [
+						{"type": "questlog:item_craft", "item": "create:water_wheel"},
+						{"type": "questlog:quest_complete", "quest": "questlog:create/cogwheels"}
+					],
+					"rewards": [
+						{"type": "questlog:choice", "pick_count": 1, "choices": [
+							{"type": "questlog:item", "item": "minecraft:iron_ingot", "count": 4},
+							{"type": "questlog:command", "command": "/say nice"}
+						]}
+					]
+				}
+			]
+		},
+		{
+			"filename": "combat",
+			"number": 2,
+			"name": "Combat",
+			"hide_when_empty": true,
+			"quests": [
+				{
+					"id": "first_blood",
+					"title": "First Blood",
+					"repeatable": true,
+					"global": false,
+					"objectives": [
+						{"type": "questlog:entity_kill", "entity": "minecraft:zombie", "required_amount": 5}
+					],
+					"rewards": [
+						{"type": "questlog:random", "entries": [
+							{"weight": 0.5, "reward": {"type": "questlog:item", "item": "minecraft:bread"}},
+							{"reward": {"type": "questlog:experience", "experience": 5}}
+						]}
+					]
+				}
+			]
+		}
+	]
+}

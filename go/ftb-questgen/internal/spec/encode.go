@@ -23,6 +23,8 @@ package spec
 import (
 	"bytes"
 	"encoding/json"
+
+	"ftb-questgen/internal/schema"
 )
 
 // Encode renders sp as spec JSON. The bytes decode back to an equal spec
@@ -60,6 +62,8 @@ func encodeValue(v Value) any {
 		return v.ID
 	case Triple:
 		return []int64{v.X, v.Y, v.Z}
+	case RawJSON:
+		return json.RawMessage(v.Raw)
 	}
 	return nil
 }
@@ -192,6 +196,16 @@ func encodeChapter(c *Chapter) map[string]any {
 }
 
 func encodeSpec(sp *Spec) map[string]any {
+	if sp.Target == schema.TargetQuestlog {
+		return encodeQuestlogSpec(sp)
+	}
+	return encodeFTBSpec(sp)
+}
+
+// encodeFTBSpec is the original encoder: the FTB path stays byte-identical
+// (the `target` marker is omitted for the default, so existing spec goldens
+// do not move).
+func encodeFTBSpec(sp *Spec) map[string]any {
 	m := map[string]any{}
 	if sp.Schema != "" {
 		m["schema"] = sp.Schema
@@ -214,5 +228,112 @@ func encodeSpec(sp *Spec) map[string]any {
 		chapters = append(chapters, encodeChapter(c))
 	}
 	m["chapters"] = chapters
+	return m
+}
+
+// encodeQuestlogSpec is the Questlog-target inverse of decodeQuestlogSpec.
+// It exists so a reviewed/generated questlog spec round-trips through the
+// ONE model even before Q3's canonical writer lands; the emitted key set is
+// the spec vocabulary, not the game file vocabulary.
+func encodeQuestlogSpec(sp *Spec) map[string]any {
+	m := map[string]any{"target": string(schema.TargetQuestlog)}
+	if sp.Schema != "" {
+		m["schema"] = sp.Schema
+	}
+	chapters := make([]any, 0, len(sp.Chapters))
+	for _, c := range sp.Chapters {
+		chapters = append(chapters, encodeQuestlogChapter(c))
+	}
+	m["chapters"] = chapters
+	return m
+}
+
+func encodeQuestlogChapter(c *Chapter) map[string]any {
+	m := map[string]any{"filename": c.Filename}
+	if c.NumberSet {
+		m["number"] = c.Number
+	}
+	if c.Title != "" {
+		m["name"] = c.Title
+	}
+	if c.TranslatableSet {
+		m["translatable"] = c.Translatable
+	}
+	if c.Icon != "" {
+		m["icon"] = c.Icon
+	}
+	if c.DefaultChapterSet {
+		m["default_chapter"] = c.DefaultChapter
+	}
+	if c.HiddenSet {
+		m["hidden"] = c.Hidden
+	}
+	if c.HideWhenEmptySet {
+		m["hide_when_empty"] = c.HideWhenEmpty
+	}
+	quests := make([]any, 0, len(c.Quests))
+	for _, q := range c.Quests {
+		quests = append(quests, encodeQuestlogQuest(q))
+	}
+	m["quests"] = quests
+	return m
+}
+
+func encodeQuestlogQuest(q *Quest) map[string]any {
+	m := map[string]any{"id": q.ID}
+	if q.Title != "" {
+		m["title"] = q.Title
+	}
+	if q.Icon != "" {
+		m["icon"] = q.Icon
+	}
+	if len(q.Description) > 0 {
+		m["description"] = q.Description
+	}
+	if len(q.Dependencies) > 0 {
+		m["dependencies"] = q.Dependencies
+	}
+	objectives := make([]any, 0, len(q.Objectives))
+	for _, o := range q.Objectives {
+		objectives = append(objectives, encodeObject(o))
+	}
+	m["objectives"] = objectives
+	if len(q.Rewards) > 0 {
+		rewards := make([]any, 0, len(q.Rewards))
+		for _, r := range q.Rewards {
+			rewards = append(rewards, encodeObject(r))
+		}
+		m["rewards"] = rewards
+	}
+	if q.SortOrderSet {
+		m["sort_order"] = q.SortOrder
+	}
+	if q.OrderSet {
+		m["order"] = q.Order
+	}
+	if q.HiddenSet {
+		m["hidden"] = q.Hidden
+	}
+	if q.HideWhenCompletedSet {
+		m["hide_when_completed"] = q.HideWhenCompleted
+	}
+	if q.RepeatableSet {
+		m["repeatable"] = q.Repeatable
+	}
+	if q.GlobalSet {
+		m["global"] = q.Global
+	}
+	if q.IncludeInMainSet {
+		m["include_in_main"] = q.IncludeInMain
+	}
+	if q.ToastOnUnlockSet {
+		m["toast_on_unlock"] = q.ToastOnUnlock
+	}
+	if q.ToastOnCompleteSet {
+		m["toast_on_complete"] = q.ToastOnComplete
+	}
+	if q.ShowPopupOnUnlockSet {
+		m["show_popup_on_unlock"] = q.ShowPopupOnUnlock
+	}
 	return m
 }

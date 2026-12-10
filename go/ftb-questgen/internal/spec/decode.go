@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 
 	"ftb-questgen/internal/schema"
 )
@@ -29,19 +30,143 @@ import (
 // error aggregates every problem found (nil when the document is clean).
 // Field shapes are checked here; structural and cross-reference rules are
 // Validate's job.
+//
+// The optional `target` marker selects the vocabulary (QUESTLOG-PLAN.md §1):
+// omitted means FTB, so every pre-Questlog document decodes exactly as it
+// did before this marker existed. A document carrying FTB-only fields with
+// target questlog (or the reverse) is rejected by the target-specific raw
+// shapes, not translated silently (§4 "Lossy by design").
 func Decode(data []byte) (*Spec, error) {
+	target, present, err := peekTarget(data)
+	if err != nil {
+		if _, unknown := err.(*unknownTargetError); unknown {
+			return nil, fmt.Errorf("spec: %w", err)
+		}
+		// The probe only failed because the document is not a JSON object
+		// with the spec top level; let the FTB decoder produce the message
+		// this function has always returned for such input.
+		return decodeFTBSpec(data)
+	}
+	if !present {
+		target = schema.TargetFTB
+	}
+	return decodeFor(data, target)
+}
+
+// DecodeAs parses spec data as the given target. It backs
+// `spec check --target`: an explicit marker in the document must agree with
+// the requested target, while an omitted marker takes the argument as its
+// default. One target per spec (QUESTLOG-PLAN.md §1, §8).
+func DecodeAs(data []byte, target schema.Target) (*Spec, error) {
+	marked, present, err := peekTarget(data)
+	if err != nil {
+		if _, unknown := err.(*unknownTargetError); unknown {
+			return nil, fmt.Errorf("spec: %w", err)
+		}
+		return decodeFor(data, target)
+	}
+	if present && marked != target {
+		return nil, fmt.Errorf("spec: target: %q does not match the requested target %q (one target per spec; QUESTLOG-PLAN.md §1)", marked, target)
+	}
+	return decodeFor(data, target)
+}
+
+func decodeFor(data []byte, target schema.Target) (*Spec, error) {
+	if target == schema.TargetQuestlog {
+		return decodeQuestlogSpec(data)
+	}
+	return decodeFTBSpec(data)
+}
+
+// questlogOnlySpecField names a spec key the Questlog target defines but the
+// FTB target does not. When one appears in an FTB spec, the historical
+// "unknown field" error is kept and a hint points at the target marker
+// (QUESTLOG-PLAN.md §4 "Lossy by design"). Only the message changes: the
+// accepted/rejected decision is exactly the pre-Questlog one, so the FTB
+// path's behavior (and every existing FTB test) is unchanged.
+var questlogOnlySpecField = map[string]bool{
+	"objectives":           true,
+	"sort_order":           true,
+	"order":                true,
+	"hidden":               true,
+	"hide_when_completed":  true,
+	"repeatable":           true,
+	"global":               true,
+	"include_in_main":      true,
+	"toast_on_unlock":      true,
+	"toast_on_complete":    true,
+	"show_popup_on_unlock": true,
+	"translatable":         true,
+	"default_chapter":      true,
+	"hide_when_empty":      true,
+	"name":                 true, // the Questlog chapter display name; FTB uses `title`
+}
+
+// ftbDecodeError appends the target hint to an unknown-field error when the
+// rejected key is one the Questlog vocabulary defines. Any other decode
+// error passes through untouched.
+func ftbDecodeError(err error) error {
+	const prefix = `json: unknown field "`
+	msg := err.Error()
+	if !strings.HasPrefix(msg, prefix) {
+		return err
+	}
+	rest := strings.TrimPrefix(msg, prefix)
+	end := strings.IndexByte(rest, '"')
+	if end < 0 || !questlogOnlySpecField[rest[:end]] {
+		return err
+	}
+	return fmt.Errorf("%s (a Questlog-only field: this spec's target is %q; add \"target\": %q or remove the key)", msg, schema.TargetFTB, schema.TargetQuestlog)
+}
+
+// unknownTargetError is separate from a JSON probe failure so Decode can
+// still hand malformed documents to the FTB decoder for its historical
+// error message.
+type unknownTargetError struct{ value string }
+
+func (e *unknownTargetError) Error() string {
+	return fmt.Sprintf("target: %q is not %q or %q (one target per spec; QUESTLOG-PLAN.md §1)", e.value, schema.TargetFTB, schema.TargetQuestlog)
+}
+
+// peekTarget reads only the optional target marker. A JSON decode failure
+// here (array root, syntax error) is returned as-is; the caller falls back
+// to the target-specific decoder for the canonical message.
+func peekTarget(data []byte) (schema.Target, bool, error) {
+	var probe struct {
+		Target *string `json:"target"`
+	}
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return "", false, err
+	}
+	if probe.Target == nil {
+		return schema.TargetFTB, false, nil
+	}
+	t := schema.Target(*probe.Target)
+	if !t.Valid() {
+		return "", false, &unknownTargetError{value: *probe.Target}
+	}
+	return t, true, nil
+}
+
+// decodeFTBSpec is the original decoder: the FTB path stays byte-identical.
+func decodeFTBSpec(data []byte) (*Spec, error) {
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.DisallowUnknownFields()
 	d.UseNumber()
 
 	var raw rawSpec
 	if err := d.Decode(&raw); err != nil {
-		return nil, fmt.Errorf("spec: %w", err)
+		return nil, fmt.Errorf("spec: %w", ftbDecodeError(err))
 	}
 
 	es := errors{}
-	sp := &Spec{}
+	sp := &Spec{Target: schema.TargetFTB}
 
+	if raw.Target != nil {
+		// decodeFor already dispatched on a valid marker; keep the model
+		// honest for direct callers.
+		sp.Target = schema.Target(*raw.Target)
+	}
 	if raw.Schema != nil {
 		sp.Schema = *raw.Schema
 		if sp.Schema != SchemaName {
@@ -127,6 +252,7 @@ func parseModuleText(s string) (int, error) {
 
 type rawSpec struct {
 	Schema   *string          `json:"schema"`
+	Target   *string          `json:"target"`
 	Module   *json.RawMessage `json:"module"`
 	Locale   *string          `json:"locale"`
 	Chapters []rawChapter     `json:"chapters"`
@@ -275,11 +401,20 @@ func decodeTable(rt rawTable, path string) (*Table, error) {
 	return t, es.err()
 }
 
-// decodeObject decodes one task/reward/table-entry object against the
-// registry: type known, every key accounted for (unknown keys are errors,
-// §6.7), required fields present, shapes conformant. Fields come back
-// sorted by name.
+// decodeObject decodes one FTB task/reward/table-entry object against the
+// FTB registry. Fields come back sorted by name.
 func decodeObject(raw json.RawMessage, kind schema.Kind, path string) (*Object, error) {
+	return decodeObjectFor(raw, kind, schema.TargetFTB, path)
+}
+
+// decodeObjectFor decodes one task/objective/reward/table-entry object
+// against the registry of its target: type known, every key accounted for
+// (unknown keys are errors, §6.7), required fields present, shapes
+// conformant. Fields come back sorted by name. The FTB target sees exactly
+// the pre-Questlog behavior; the Questlog target resolves objectives
+// (KindObjective) and rewards through questlog.go and accepts the mod's
+// unprefixed type spelling, normalizing it to the canonical full id.
+func decodeObjectFor(raw json.RawMessage, kind schema.Kind, target schema.Target, path string) (*Object, error) {
 	es := errors{}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
@@ -294,29 +429,36 @@ func decodeObject(raw json.RawMessage, kind schema.Kind, path string) (*Object, 
 	if err := json.Unmarshal(typeRaw, &typeName); err != nil {
 		return nil, fmt.Errorf("%s: `type` must be a string", path)
 	}
-	ty, ok := schema.Lookup(kind, typeName)
+	if target == schema.TargetQuestlog && !strings.Contains(typeName, ":") {
+		// QuestObjectiveRegistry.create prepends `questlog:` — the modifier
+		// accepts the unprefixed spelling, so the spec does too and stores
+		// the canonical id.
+		typeName = "questlog:" + typeName
+	}
+	ty, ok := schema.LookupFor(target, kind, typeName)
 	if !ok {
 		return nil, fmt.Errorf("%s: unknown %s type %q", path, kind, typeName)
 	}
 	o := &Object{Kind: kind, Type: typeName}
 
 	// Extra keys the model allows per kind beyond the registry's own
-	// fields: pass-throughs on rewards, and `weight` on table entries.
+	// fields: FTB reward pass-throughs and `weight` on table entries. The
+	// Questlog registry carries neither, so those keys stay unknown there.
 	extra := map[string]schema.Shape{}
-	if kind == schema.KindReward {
+	if target == schema.TargetFTB && kind == schema.KindReward {
 		for _, f := range schema.PassThrough(kind) {
 			extra[f.Name] = f.Shape
 		}
 	}
 
-	// Table entries are validated as rewards here; their one additional
+	// FTB table entries are validated as rewards here; their one additional
 	// field is `weight` (decoded below as a float shape).
 	for key, raw := range fields {
 		switch key {
 		case "type":
 			continue
 		case "weight":
-			if kind != schema.KindReward {
+			if target != schema.TargetFTB || kind != schema.KindReward {
 				es = append(es, unknownField(path, key, kind, typeName))
 				continue
 			}
@@ -437,6 +579,29 @@ func decodeValue(raw json.RawMessage, path string, shape schema.Shape) (Value, e
 			return nil, fmt.Errorf("%s: %q is not a table name", path, s)
 		}
 		return String(s), nil
+
+	// Questlog shapes (questlog.go). These never appear in the FTB
+	// registry, so adding them here cannot change FTB decode behavior.
+	case schema.ShapeRL:
+		return decodeQLResourceLocation(raw, path)
+	case schema.ShapeTagOrRL:
+		return decodeQLTagOrRL(raw, path)
+	case schema.ShapeItemPredicate:
+		return decodeQLItemPredicate(raw, path)
+	case schema.ShapeRenderable:
+		return decodeQLRenderable(raw, path)
+	case schema.ShapeComponentMatcher:
+		return decodeQLComponentMatcher(raw, path)
+	case schema.ShapeObjectiveRef:
+		return decodeQLObjectiveRef(raw, path)
+	case schema.ShapeObjectiveList:
+		return decodeQLObjectiveList(raw, path)
+	case schema.ShapeRewardList:
+		return decodeQLRewardList(raw, path)
+	case schema.ShapeRewardEntries:
+		return decodeQLRewardEntries(raw, path)
+	case schema.ShapeBounds:
+		return decodeQLBounds(raw, path)
 	}
 	return nil, fmt.Errorf("%s: unsupported shape %q", path, shape)
 }

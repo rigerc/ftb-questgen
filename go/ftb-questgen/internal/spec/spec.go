@@ -32,6 +32,7 @@
 package spec
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -51,8 +52,12 @@ const DefaultLocale = "en_us"
 
 // Spec is one decoded spec document.
 type Spec struct {
-	Schema    string // optional marker; when present it must be SchemaName
-	Module    int    // 0 with ModuleSet false → DefaultModule at build
+	Schema string // optional marker; when present it must be SchemaName
+	// Target selects the emission vocabulary (QUESTLOG-PLAN.md §1 "Spec
+	// vocabulary"). Omitted decodes as TargetFTB, so every pre-Questlog
+	// spec is byte-compatible; one target per spec, never both.
+	Target    schema.Target
+	Module    int // 0 with ModuleSet false → DefaultModule at build
 	ModuleSet bool
 	Locale    string // "" → DefaultLocale (lang-style books)
 	Chapters  []*Chapter
@@ -73,6 +78,17 @@ type Chapter struct {
 	HideDepsSet  bool
 	Quests       []*Quest
 	Tables       []*Table // chapter-level authored tables (module-wide namespace)
+	// Questlog target chapter fields (QUESTLOG-PLAN.md §4). Title carries
+	// the Questlog `name` and Number maps to `order`; the FTB emitter never
+	// reads these, and the Questlog decoder never sets the FTB fields above.
+	Translatable      bool
+	TranslatableSet   bool
+	DefaultChapter    bool
+	DefaultChapterSet bool
+	Hidden            bool
+	HiddenSet         bool
+	HideWhenEmpty     bool
+	HideWhenEmptySet  bool
 	// OrderIndex is derived at build (0-based document position), not authored.
 }
 
@@ -90,6 +106,35 @@ type Quest struct {
 	Tasks        []*Object
 	Rewards      []*Object
 	Tables       []*Table // quest-level authored tables (module-wide namespace)
+
+	// Questlog target (QUESTLOG-PLAN.md §4). Objectives play the role of
+	// Tasks (KindObjective); Dependencies are kept as authored and lowered
+	// to successor-side quest_complete requirements in QL4. The bool
+	// fields are the Questlog-only quest flags the emitter passes through;
+	// the *Set companions distinguish "absent" from "false" so a re-emit
+	// does not invent a value. `Order` is the deprecated legacy alias for
+	// SortOrder — decode accepts it, Validate warns.
+	Objectives           []*Object
+	SortOrder            int
+	SortOrderSet         bool
+	Order                int
+	OrderSet             bool
+	Hidden               bool
+	HiddenSet            bool
+	HideWhenCompleted    bool
+	HideWhenCompletedSet bool
+	Repeatable           bool
+	RepeatableSet        bool
+	Global               bool
+	GlobalSet            bool
+	IncludeInMain        bool
+	IncludeInMainSet     bool
+	ToastOnUnlock        bool
+	ToastOnUnlockSet     bool
+	ToastOnComplete      bool
+	ToastOnCompleteSet   bool
+	ShowPopupOnUnlock    bool
+	ShowPopupOnUnlockSet bool
 }
 
 // Table is one authored reward table — a `tables:` block. The block may sit
@@ -225,6 +270,14 @@ type ItemRef struct {
 // Triple is a three-number position value.
 type Triple struct{ X, Y, Z int64 }
 
+// RawJSON is a structurally validated JSON value kept verbatim. The Questlog
+// shapes that are JSON documents rather than scalars (item predicates,
+// component matchers, renderables, nested objective/reward lists, bounds)
+// are checked deeply by the decoder and stored as authored so the review
+// artifact round-trips; the canonical Questlog writer (Q3) owns output
+// key order and formatting.
+type RawJSON struct{ Raw json.RawMessage }
+
 func (String) isSpecValue()   {}
 func (Int) isSpecValue()      {}
 func (Float) isSpecValue()    {}
@@ -232,6 +285,7 @@ func (Bool) isSpecValue()     {}
 func (*Item) isSpecValue()    {}
 func (*ItemRef) isSpecValue() {}
 func (Triple) isSpecValue()   {}
+func (RawJSON) isSpecValue()  {}
 
 // tableRef reports whether the object is table-backed (its registry has a
 // ShapeTable field) — those resolve against the module-wide namespace.

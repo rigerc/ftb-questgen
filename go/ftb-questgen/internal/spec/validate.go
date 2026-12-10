@@ -37,9 +37,9 @@ import (
 	"strings"
 )
 
-// Validate returns the spec's problems in document order; an empty slice
-// means the spec is buildable.
-func Validate(sp *Spec) []error {
+// validateFTB is the original validator: the FTB path stays byte-identical.
+// Validate dispatches on the spec's target (see validate_questlog.go).
+func validateFTB(sp *Spec) []error {
 	es := errors{}
 
 	if sp.ModuleSet && (sp.Module < 0x70 || sp.Module > 0x7F) {

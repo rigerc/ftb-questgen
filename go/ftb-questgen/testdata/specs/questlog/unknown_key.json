@@ -1,0 +1,19 @@
+{
+	"target": "questlog",
+	"chapters": [
+		{
+			"filename": "bad",
+			"name": "Bad",
+			"quests": [
+				{
+					"id": "typo",
+					"title": "Typo",
+					"flurb": 1,
+					"objectives": [
+						{"type": "questlog:item_obtain", "item": "minecraft:apple"}
+					]
+				}
+			]
+		}
+	]
+}

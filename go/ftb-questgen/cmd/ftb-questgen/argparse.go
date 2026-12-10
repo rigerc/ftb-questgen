@@ -12,9 +12,10 @@ import "strings"
 // valueFlags are the M7 commands' flags that take a value; a boolean
 // flag (--json-ready) does not.
 var m7ValueFlags = map[string]bool{
-	"items": true,
-	"mods":  true,
-	"o":     true,
+	"items":  true,
+	"mods":   true,
+	"o":      true,
+	"target": true, // spec check's target selector (QUESTLOG-PLAN.md §6 Q2)
 }
 
 func splitFlagsAndPositional(args []string) (flags, positional []string) {
