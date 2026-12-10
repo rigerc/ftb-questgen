@@ -1,0 +1,7 @@
+{
+	"xp": { "perDepth": 10, "tolerance": 1.5 },
+	"items": { "outlier": 8.0, "stackScale": 32 },
+	"tables": { "maxEmptyChance": 0.6 },
+	"scale": 2.0,
+	"strict": false
+}
