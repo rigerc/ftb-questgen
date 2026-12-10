@@ -16,7 +16,7 @@ Notes:
   `prism-instance/mods/sodium-fabric-0.5.3.jar` are one-line placeholders, not
   jars: they exist so tests can prove the reader filters non-`.toml` files.
 - `prism-instance/mods/.index/corrupt.toml` is **corrupt on purpose** (missing
-  `]` on the `[download` header, line 6): it is the error-path fixture and
+  `]` on the `[download` header, line 8): it is the error-path fixture and
   must keep failing to parse.
 - `packwiz-pack/mods/appleskin.toml` deliberately carries a Modrinth version
   (`2.5.1+mc1.20.1`) that does not appear in its `filename`, so tests can
