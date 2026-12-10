@@ -9,6 +9,7 @@ Every fixture book here must be traceable, and small. Record:
 | `books/merged/` | skill selftest golden `skill/scripts/tests/golden/merged` — merge output, CRLF; its `lang/en_us.snbt` carries the known stray-comma defect (preserved verbatim by the parser, not fixed here) | ids restamped by the merge tool |
 | `books/inline/` | crafted inline-style book (no lang dir, title/description in the chapter) | all content synthetic |
 | `books/case-collision/` | crafted from `books/host-crlf/chapters/welcome.snbt`: `Caps.snbt` + `caps.snbt` must fail to load | — |
+| `books/defects/<rule>/` (r1–r13) | crafted one-book-per-rule negative fixtures (M2, PLAN §10, issue ftb-ques-ist), including the pack-b defect shapes (high-bit id in r13, templating residue in r9, dangling `table_id` in r8); each was run through the Python oracle first — `internal/gates` defects_test.go records the oracle's printed findings per fixture | all content synthetic |
 | `snbt/test_rt.snbt` | vendored qbedit study copy (MIT, gitignored) — Quantum Skies v0.7.0 `introduction` chapter, multi-line LF | none |
 | `snbt/test_rt2.snbt` | same chapter in qbedit's single-line form (no trailing newline, `\r` escapes inside strings) | none |
 | `snbt/edge_lf.snbt` / `snbt/edge_crlf.snbt` | crafted edge fixture: comments, escapes, unicode, number suffixes, empty containers, quoted keys, `-`/`#` no-id forms, trailing comma; identical content in LF and CRLF | all content synthetic |

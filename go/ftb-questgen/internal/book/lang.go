@@ -20,6 +20,10 @@ type LangFile struct {
 // Doc returns the lang file's full parsed document.
 func (lf LangFile) Doc() *snbt.Compound { return lf.raw.doc }
 
+// Bytes re-emits the lang file exactly as loaded (byte-identical to the
+// source, like Chapter.Bytes) — the lexical audits in internal/gates scan it.
+func (lf LangFile) Bytes() []byte { return lf.raw.bytes() }
+
 // Entry is one lang key with its value. Text is the decoded string for
 // string values, the lines joined with "\n" for list values (as the game
 // renders them), and "" for anything else.

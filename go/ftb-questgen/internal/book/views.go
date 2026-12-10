@@ -17,6 +17,14 @@ type Chapter struct {
 // Doc returns the chapter's full parsed document.
 func (c Chapter) Doc() *snbt.Compound { return c.raw.doc }
 
+// Bytes re-emits the chapter file exactly as loaded. Because the document
+// model preserves all trivia, this is byte-identical to the source file (the
+// M1 acceptance), so consumers can audit the verbatim text without a second
+// read: internal/gates' three lexical audits (R7 comma lines, R9 templating
+// residue, R13 unloadable ids) scan this text and compute line numbers from
+// it, while every structural rule reads the parsed document.
+func (c Chapter) Bytes() []byte { return c.raw.bytes() }
+
 // RawID returns the chapter's id exactly as written (e.g. "1B1B1B1B1B1B1B1B",
 // but also "-" or "#..." where FTB's parseCodeString means "no id").
 func (c Chapter) RawID() string { return scalarText(c.raw.doc, "id") }
