@@ -28,6 +28,9 @@ import (
 // pre-merge bytes; added are absolute paths (donor chapters) copied under
 // their own names.
 func makeBackup(out string, now func() time.Time, overwritten []string, added map[string]string) (string, error) {
+	if now == nil {
+		now = func() time.Time { return time.Now() }
+	}
 	stamp := now().UTC().Format("20060102-150405")
 	base := filepath.Base(out)
 	backup := filepath.Join(filepath.Dir(out), base+".pre-merge-"+stamp)

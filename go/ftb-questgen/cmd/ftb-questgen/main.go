@@ -32,7 +32,8 @@ Commands:
   scan       <mods-dir>       index items, recipes and tags from mod jars
   lint       <book-dir>       offline SNBT rules (R1-R13)
   layout     <book-dir>       offline geometry gate (overlap/orphan/bounds)
-  merge      <book> <donor>   add one chapter to an existing book
+  merge      <book> <donor>   merge donor chapters into a copy of <book>
+              --out <dir>      [--chapter NAME] [--title REGEX] [--seed TEXT]
   verify     <mc-dir>         compare the on-disk book with the loaded one
 
 Run "ftb-questgen <command> -h" for the flags of one command.

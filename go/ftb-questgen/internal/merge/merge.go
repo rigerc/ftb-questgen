@@ -38,6 +38,7 @@
 package merge
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -52,6 +53,10 @@ import (
 	"ftb-questgen/internal/layout"
 	"ftb-questgen/internal/snbt"
 )
+
+// ErrLiveClient marks the live-client refusal — the CLI maps it to exit
+// code 3 (the oracle's code for "stop the client first").
+var ErrLiveClient = errors.New("the target instance's client is running")
 
 // Options are the merge's knobs. Selection mirrors merge_book.py: Only for a
 // prepared donor (empty = every donor chapter), Chapter/Title for an explicit
@@ -168,7 +173,7 @@ func Run(opts Options) (Result, error) {
 	// The live check comes first (the game re-saves the book on exit).
 	if !opts.Force {
 		if live, why := liveClient(opts.Book, opts.Now); live {
-			return res, fmt.Errorf("merge: %s — stop the client first; pass Force to override", why)
+			return res, fmt.Errorf("merge: %w: %s — stop the client first; pass Force to override", ErrLiveClient, why)
 		}
 	}
 
@@ -241,8 +246,12 @@ func Run(opts Options) (Result, error) {
 	}
 
 	// --- copy target -> out (raw bytes; untouched files stay identical) ----
-	if err := copyBook(opts.Book, opts.Out); err != nil {
-		return res, fmt.Errorf("merge: copy target: %w", err)
+	// Only for a fresh out: an existing out book is merged into as-is (its
+	// state is what a re-merge check and the group step read).
+	if !outIsBook {
+		if err := copyBook(opts.Book, opts.Out); err != nil {
+			return res, fmt.Errorf("merge: copy target: %w", err)
+		}
 	}
 	res.Out = opts.Out
 

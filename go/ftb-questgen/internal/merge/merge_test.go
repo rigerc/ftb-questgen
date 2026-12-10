@@ -395,7 +395,7 @@ func TestMergeRefusesWhileBridgeAnswers(t *testing.T) {
 	fresh := filepath.Join(mc, "config", "ftbquests-bridge", "runtime.json")
 	writeRuntime(t, fresh, 1) // port 1 is closed in tests; freshness carries it
 	_, err = run(t, Options{Book: bookDir, Donor: fixture("donor-reuse"), Out: filepath.Join(t.TempDir(), "out2")})
-	if err == nil || !strings.Contains(err.Error(), "client looks live") {
+	if err == nil || !strings.Contains(err.Error(), "runtime.json was written") {
 		t.Errorf("fresh-runtime.json error = %v, want a live-client refusal", err)
 	}
 
@@ -422,6 +422,24 @@ func TestMergeDeterministic(t *testing.T) {
 		}
 	}
 	assertSameTree(t, a, b)
+}
+
+// TestMergeBackupSuffixOnCollision: two merges in the same second get -2,
+// -3, … so the backup never collides (§6.9). The realistic path is two
+// different donors merged into the same out book one after another.
+func TestMergeBackupSuffixOnCollision(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "merged")
+	if _, err := run(t, Options{Book: fixture("host-crlf-tables"), Donor: fixture("donor-reuse"), Out: out}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := run(t, Options{Book: fixture("host-crlf-tables"), Donor: fixture("donor-group-reuse"), Out: out})
+	if err != nil {
+		t.Fatalf("second merge (a different donor into the same book): %v", err)
+	}
+	want := "merged.pre-merge-20260102-030405-2"
+	if got := filepath.Base(res.Backup); got != want {
+		t.Errorf("backup name = %q, want %q (numeric suffix on collision)", got, want)
+	}
 }
 
 // TestMergeRefusesOutEqualsBook: the target is never written in place.

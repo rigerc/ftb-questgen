@@ -47,7 +47,7 @@ func liveClient(bookDir string, now func() time.Time) (bool, string) {
 	ref := now()
 
 	if fi, err := os.Stat(path); err == nil && ref.Sub(fi.ModTime()) < liveFreshWindow {
-		return true, fmt.Sprintf("the instance's client looks live (%s was written %s ago — it re-saves the book on exit and would clobber the merge)", path, ref.Sub(fi.ModTime()).Round(time.Second))
+		return true, fmt.Sprintf("%s was written %s ago — the game re-saves the book on exit and would clobber the merge", path, ref.Sub(fi.ModTime()).Round(time.Second))
 	}
 
 	data, err := os.ReadFile(path)
@@ -65,7 +65,7 @@ func liveClient(bookDir string, now func() time.Time) (bool, string) {
 		return false, ""
 	}
 	conn.Close()
-	return true, fmt.Sprintf("the instance's client is running (bridge port %d on 127.0.0.1 answers — it re-saves the book on exit and would clobber the merge)", cfg.Port)
+	return true, fmt.Sprintf("bridge port %d on 127.0.0.1 answers — the game re-saves the book on exit and would clobber the merge", cfg.Port)
 }
 
 // findRuntimeJSON walks up from the book dir looking for the bridge config,

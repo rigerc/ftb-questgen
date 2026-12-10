@@ -14,9 +14,9 @@ package main
 // fresh — PLAN §4; --force overrides).
 
 import (
+	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -48,14 +48,22 @@ to --out, UTC-timestamped.
 	seed := fs.String("seed", "", "foreign donor: restamp seed (deterministic; required for non-qid donors)")
 	force := fs.Bool("force", false, "proceed even when the target instance's client looks live")
 	dryRun := fs.Bool("dry-run", false, "print the plan, write nothing")
-	if err := fs.Parse(args); err != nil {
+
+	// The dispatch puts the two positionals first (merge <book> <donor>
+	// --out …), but stdlib flag stops parsing at the first non-flag argument.
+	// Pull the flags to the front, keeping their values: the flag set is
+	// closed, so anything else is a positional.
+	flags, positional := flagsFirst(args, map[string]bool{
+		"out": true, "only": true, "chapter": true, "title": true, "seed": true,
+	})
+	if err := fs.Parse(flags); err != nil {
 		exitf(2, "merge: %v", err)
 	}
-	if fs.NArg() != 2 || *outDir == "" {
+	if len(positional) != 2 || *outDir == "" {
 		fs.Usage()
-		os.Exit(2)
+		exitf(2, "flag misuse")
 	}
-	bookDir, donorDir := fs.Arg(0), fs.Arg(1)
+	bookDir, donorDir := positional[0], positional[1]
 
 	var onlyList []string
 	if *only != "" {
@@ -76,7 +84,7 @@ to --out, UTC-timestamped.
 	reportMerge(res)
 	if err != nil {
 		code := 1
-		if strings.Contains(err.Error(), "client looks live") || strings.Contains(err.Error(), "client is running") {
+		if errors.Is(err, merge.ErrLiveClient) {
 			code = 3
 		}
 		exitf(code, "merge: %v", err)
@@ -84,6 +92,31 @@ to --out, UTC-timestamped.
 	if !*dryRun {
 		fmt.Printf("  backup: %s\n", res.Backup)
 	}
+}
+
+// flagsFirst moves the flag arguments (and their values) to the front,
+// preserving order, so stdlib flag parses a command whose positionals come
+// first. `name=value` forms carry their value with them; a value-taking
+// flag consumes the following argument. Anything else is a positional.
+func flagsFirst(args []string, valueFlags map[string]bool) (flags, positional []string) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !strings.HasPrefix(a, "-") {
+			positional = append(positional, a)
+			continue
+		}
+		name := strings.TrimLeft(a, "-")
+		if strings.Contains(name, "=") {
+			flags = append(flags, a)
+			continue
+		}
+		flags = append(flags, a)
+		if valueFlags[name] && i+1 < len(args) {
+			i++
+			flags = append(flags, args[i])
+		}
+	}
+	return flags, positional
 }
 
 // reportMerge prints the result the way the oracle does: the plan line, the
