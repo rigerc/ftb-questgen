@@ -129,9 +129,11 @@ func Build(sp *spec.Spec, opts Options) (Result, error) {
 
 	// --- chapters -------------------------------------------------------
 	var written []string
+	texts := make([]style.Text, len(sp.Chapters))
 	for ci, c := range sp.Chapters {
 		doc := chapterDoc(c, ci, ids.chapterIDs[ci], ids.groupIDs[ci])
 		text := chapterText(c)
+		texts[ci] = text
 		for qi, q := range c.Quests {
 			qdoc := questDoc(q, ids)
 			// Coordinates come from the layout oracle (§6.6).
@@ -150,7 +152,7 @@ func Build(sp *spec.Spec, opts Options) (Result, error) {
 	}
 
 	// --- chapter groups ---------------------------------------------------
-	groupsDoc := groupsDoc(sp, ids, opts.Style)
+	groupsDoc := groupsDoc(ids, texts, enc)
 	if err := writeCanonical(filepath.Join(opts.Dir, "chapter_groups.snbt"), groupsDoc); err != nil {
 		return res, err
 	}
@@ -429,21 +431,20 @@ func tableDoc(t *builtTable) *snbt.Compound {
 	return doc
 }
 
-func groupsDoc(sp *spec.Spec, ids *buildIDs, kind style.Kind) *snbt.Compound {
+func groupsDoc(ids *buildIDs, texts []style.Text, enc style.Encoder) *snbt.Compound {
 	root := &snbt.Compound{}
 	list := &snbt.List{}
-	for ci := range sp.Chapters {
+	for ci := range ids.groupIDs {
 		g := &snbt.Compound{}
 		setString(g, "id", ids.groupIDs[ci])
 		setInt(g, "order_index", ci+1) // FUQ's chapter_groups use 1-based order_index
-		// Inline-style books carry group titles in chapter_groups.snbt;
-		// lang-style books put them in lang (the game migrates both ways).
-		if kind == style.StyleInline {
-			if title := sp.Chapters[ci].GroupTitle; title != "" {
-				setString(g, "title", title)
-			}
-		}
 		list.Items = append(list.Items, snbt.Item{Value: g})
+		// Group titles follow the book's style via the encoder: inline
+		// books keep them in chapter_groups.snbt, lang-style books put
+		// chapter_group.<id>.title in lang (the game migrates both ways).
+		// Without one the group header renders blank (gates R18); the
+		// templated fallback lives in chapterText.
+		enc.Group(g, texts[ci].GroupTitle)
 	}
 	setField(root, "chapter_groups", list)
 	return root

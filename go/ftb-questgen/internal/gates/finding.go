@@ -16,14 +16,15 @@
 //     #2). The Python script compensates for its regex parser with line-window
 //     heuristics (image proximity, type peeking); the document model makes
 //     those exact, and the deltas are documented per rule.
-//   - Lexical audits (R7, R9, R13) scan the re-emitted file text
-//     (Chapter.Bytes / LangFile.Bytes — byte-identical to the source per the
-//     M1 acceptance) with the Python script's own patterns, because those
-//     rules are about text layout, not structure. They are audits of finished
-//     text, not SNBT parsers.
+//   - Lexical audits (R7, R9, R13, R15) scan the re-emitted file text
+//     (Chapter.Bytes / LangFile.Bytes / Book.DataBytes — byte-identical to
+//     the source per the M1 acceptance) with the Python script's own
+//     patterns, because those rules are about text layout, not structure.
+//     They are audits of finished text, not SNBT parsers.
 //
 // R12 was dropped upstream (the upconverter no longer produces the inline
-// duplicate it checked), as in the Python script; R14–R19 land in M6.
+// duplicate it checked), as in the Python script; R14–R20 landed in M6
+// (internal/gates/m6.go).
 package gates
 
 import "fmt"
@@ -46,6 +47,13 @@ const (
 	R10 Rule = "R10" // lang keys reference objects that exist (warn)
 	R11 Rule = "R11" // chapter groups exist in chapter_groups.snbt
 	R13 Rule = "R13" // every id is < 2^63 (hard — ids are regenerated otherwise)
+	R14 Rule = "R14" // task/reward types are known and carry their required fields
+	R15 Rule = "R15" // data.snbt top-level fields are well-formed
+	R16 Rule = "R16" // custom rewards ↔ KubeJS customReward handlers (warn)
+	R17 Rule = "R17" // lang color codes are valid (warn)
+	R18 Rule = "R18" // chapter groups have titles (lang key, or inline in inline-style books)
+	R19 Rule = "R19" // crate-named reward tables carry a rarity word (warn)
+	R20 Rule = "R20" // silent task types: stage hard (rewritten to "custom"), location warn
 )
 
 // Severity says whether a finding blocks (Hard) or only warns (Warn).
@@ -102,9 +110,25 @@ func (f Finding) String() string {
 	return s
 }
 
-// HardFindings returns the findings that fail the lint, in order — what a
-// `--strict` or exit-code consumer needs.
+// HardFindings returns the Hard findings, in order — what a non-strict
+// consumer needs. BlockingFindings is the general form.
 func HardFindings(findings []Finding) []Finding {
+	return BlockingFindings(findings, false)
+}
+
+// BlockingFindings returns the findings that fail the lint under the given
+// strict mode. Without --strict those are the Hard findings alone; with
+// --strict every finding blocks — the Python oracle's
+// `hard = [f for f in findings if strict or not f.startswith("WARN ")]`,
+// i.e. strict promotes all warn rules (R3-missing, R9-TODO, R10,
+// R11-default-group, R14-unknown, R15-unknown-key, R16, R17, R19,
+// R20-location, and the layout warns such as L4) to exit-blocking. The
+// findings themselves are unchanged — severity is a property of the rule,
+// strictness of the run.
+func BlockingFindings(findings []Finding, strict bool) []Finding {
+	if strict {
+		return findings
+	}
 	var out []Finding
 	for _, f := range findings {
 		if f.Severity == Hard {

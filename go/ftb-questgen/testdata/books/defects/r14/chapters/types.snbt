@@ -1,0 +1,37 @@
+{
+	filename: "types"
+	group: "0000000000000000"
+	id: "1B1B1B1B1B1B1B1B"
+	order_index: 0
+	quests: [
+		{
+			id: "1C1C1C1C1C1C1C1C"
+			rewards: [
+				{
+					id: "3333333333333333"
+					type: "xp"
+				}
+				{
+					id: "3434343434343434"
+					type: "command"
+				}
+				{
+					id: "3535353535353535"
+					type: "mystic_transmute"
+				}
+			]
+			tasks: [
+				{
+					id: "1D1D1D1D1D1D1D1D"
+					type: "kill"
+				}
+				{
+					id: "1E1E1E1E1E1E1E1E"
+					type: "checkmark"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+}
