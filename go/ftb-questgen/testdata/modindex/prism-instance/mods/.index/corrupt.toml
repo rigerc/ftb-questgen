@@ -1,0 +1,9 @@
+# Synthetic Prism .index entry, CORRUPT ON PURPOSE (ftb-ques-qpz error path):
+# the [download] header is missing its closing bracket, so this file must be
+# surfaced as an error on its entry while the remaining files still load.
+name = "Sodium"
+filename = "sodium-fabric-0.5.3.jar"
+side = "client"
+
+[download
+hash-format = "sha512"

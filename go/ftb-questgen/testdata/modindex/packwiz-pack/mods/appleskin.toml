@@ -1,0 +1,20 @@
+# Synthetic packwiz entry. The Modrinth version string deliberately does NOT
+# match the version inside filename, so tests prove versions come from the
+# TOML fields, not from the filename. Written for ftb-ques-qpz; values are
+# invented (mod-id "u58Rm0RJ" is made up).
+name = "AppleSkin"
+filename = "appleskin-forge-mc1.20.1-2.5.1.jar"
+side = "both"
+x-prismlauncher-loaders = ["forge"]
+x-prismlauncher-mc-versions = ["1.20.1"]
+x-prismlauncher-release-type = "release"
+
+[download]
+hash-format = "sha1"
+hash = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
+url = "https://cdn.modrinth.com/data/u58Rm0RJ/versions/2.5.1+mc1.20.1/appleskin-forge-mc1.20.1-2.5.1.jar"
+
+[update]
+[update.modrinth]
+mod-id = "u58Rm0RJ"
+version = "2.5.1+mc1.20.1"
