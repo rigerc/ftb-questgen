@@ -1,6 +1,10 @@
 {
 	chapter_groups: [
-		{ id: "1A1A1A1A1A1A1A1A" }
-		{ id: "34F1B7C3160235EB" }
+		{
+			id: "1A1A1A1A1A1A1A1A"
+		}
+		{
+			id: "34F1B7C3160235EB"
+		}
 	]
 }

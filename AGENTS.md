@@ -87,7 +87,7 @@ Two halves, different languages, different rules:
 
 | path | language | state |
 |---|---|---|
-| `skill/` | Python 3.13 | working tool — 98 offline checks |
+| `skill/` | Python 3.13 | working tool — 140 offline checks (after `skill/scripts/bootstrap.sh`, which fetches the vendored FUQ engine into gitignored `skill/work/`; a prebuilt checkout works via `QUESTGEN_FUQ`) |
 | `go/ftb-questgen/` | Go 1.27 | rewrite, M0 skeleton |
 | `docs/` | markdown | why the skill looks like this |
 | `go/ftb-questgen/PLAN.md` | markdown | the rewrite's M0–M9 spec |

@@ -23,23 +23,17 @@ Usage: python missing_item_resolver.py <minecraft_dir>
 
 from __future__ import annotations
 
+import argparse
 import json
-import re
 import shutil
 import sys
 import zipfile
 from pathlib import Path
 
-PLACEHOLDER_LINE = re.compile(
-    r'^(\s*)item:\s*\{\s*components:\s*\{\s*"ftbquests:missing_item":\s*"([^"]+)"\s*\}\s*(?:,\s*)?([^}]*)\}\s*$'
-)
-PLACEHOLDER_BLOCK = re.compile(r"^(\s*)item:\s*\{\s*$")
-COMPONENTS_LINE = re.compile(
-    r'^\s*components:\s*\{\s*"ftbquests:missing_item":\s*"([^"]+)"\s*\}\s*$'
-)
-ID_PLACEHOLDER = re.compile(r'^\s*id:\s*"ftbquests:missing_item"\s*$')
-COUNT_LINE = re.compile(r"^\s*count:\s*(\d+)\s*$")
-EXTRA_COMPONENT = re.compile(r'^\s*"ftbquests:missing_item":\s*"([^"]+)"\s*,?\s*$')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import snbtio  # noqa: E402
+
+MISSING_ITEM = "ftbquests:missing_item"
 
 
 def index_jars(mods_dir: Path, log=print) -> tuple[set[str], set[str]]:
@@ -94,7 +88,47 @@ def index_jars(mods_dir: Path, log=print) -> tuple[set[str], set[str]]:
     return existing, craftable
 
 
-def resolve_book(book: Path, existing: set[str], craftable: set[str]) -> dict:
+def _fix_item(item: dict, existing: set[str], stats: dict, unresolved: dict) -> None:
+    """Rewrite one placeholder `item:` task payload in place if its target exists.
+
+    Both AutoQuestGen forms carry the target in the item's `components` — the
+    compact `item: { components: { "ftbquests:missing_item": "..." } }` (no
+    `id` key) and the block form that additionally sets `id:` to the
+    placeholder string. The old line-scanner trusted the compact form
+    unconditionally and required the jar index only for the block form; that
+    distinction is kept. Every other key (count, nbt, ...) is preserved
+    untouched, which the old scanner dropped.
+    """
+    components = item.get("components")
+    target = components.get(MISSING_ITEM) if isinstance(components, dict) else None
+    if not isinstance(target, str):
+        return
+    stats["checked"] += 1
+    inline = (item.get("id") or "") != MISSING_ITEM
+    if not inline and target not in existing:
+        stats["not_found"] += 1
+        unresolved[target] = unresolved.get(target, 0) + 1
+        return
+    del item["components"]
+    item["id"] = target
+    stats["fixed"] += 1
+
+
+def resolve_chapter(
+    data: dict, existing: set[str], stats: dict, unresolved: dict
+) -> bool:
+    """Resolve placeholders inside one parsed chapter. True when it changed."""
+    before = stats["fixed"]
+    for quest in data.get("quests", []):
+        if not isinstance(quest, dict):
+            continue
+        for task in quest.get("tasks", []):
+            if isinstance(task, dict) and isinstance(task.get("item"), dict):
+                _fix_item(task["item"], existing, stats, unresolved)
+    return stats["fixed"] != before
+
+
+def resolve_book(book: Path, existing: set[str]) -> dict:
     stats = {"checked": 0, "fixed": 0, "not_found": 0, "no_recipe": 0}
     unresolved: dict[str, int] = {}
     backup = book / ".pre-resolve"
@@ -104,74 +138,25 @@ def resolve_book(book: Path, existing: set[str], craftable: set[str]) -> dict:
         bpath = backup / path.name
         if not bpath.exists():
             shutil.copy2(path, bpath)
-        lines = bpath.read_text(encoding="utf-8").splitlines(keepends=False)
-        out = []
-        i = 0
-        while i < len(lines):
-            line = lines[i]
-            m = PLACEHOLDER_LINE.match(line)
-            if m:  # inline single-line form
-                stats["checked"] += 1
-                target = m.group(2)
-                rest = m.group(3).strip().strip(",").strip()
-                rest_count = ""
-                if rest:
-                    cm = re.match(r"count:\s*(\d+)", rest)
-                    if cm:
-                        rest_count = cm.group(1)
-                inner = f'id: "{target}"'
-                if rest_count:
-                    inner = f"count: {rest_count}, " + inner
-                out.append(f"{m.group(1)}item: {{ {inner} }}")
-                stats["fixed"] += 1
-                i += 1
-                continue
-            if PLACEHOLDER_BLOCK.match(line):  # multiline block form
-                j = i + 1
-                target = None
-                extra = []
-                depth = 0
-                while j < len(lines):
-                    s = lines[j].strip()
-                    if s == "}" and depth == 0:
-                        break
-                    if s.endswith("{") and "components" in s:
-                        depth += 1
-                    elif s == "}":
-                        depth -= 1
-                    elif s.startswith('"ftbquests:missing_item"'):
-                        tm = re.match(r'"ftbquests:missing_item":\s*"([^"]+)"', s)
-                        if tm:
-                            target = tm.group(1)
-                    elif s.startswith("id:"):
-                        pass
-                    elif s and s not in ("{", "}"):
-                        extra.append(s)
-                    j += 1
-                if target is not None and j < len(lines):
-                    stats["checked"] += 1
-                    if target in existing:
-                        out.append(
-                            f'{PLACEHOLDER_BLOCK.match(line).group(1)}item: {{ id: "{target}" }}'
-                        )
-                        stats["fixed"] += 1
-                        i = j + 1
-                        continue
-                    stats["not_found"] += 1
-                    unresolved[target] = unresolved.get(target, 0) + 1
-            out.append(line)
-            i += 1
-        if out != lines:
-            path.write_text("\n".join(out) + "\n", encoding="utf-8")
+        data, newline = snbtio.read_file(bpath)
+        if resolve_chapter(data, existing, stats, unresolved):
+            snbtio.write_file(path, data, newline)
     return stats
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) not in (2, 3):
-        print(__doc__)
-        return 2
-    arg = Path(argv[1])
-    mods_dir = Path(argv[2]) if len(argv) == 3 else arg / "mods"
+    ap = argparse.ArgumentParser(description="Resolve missing_item placeholders")
+    ap.add_argument("target", help="instance minecraft/ dir or a bare book dir")
+    ap.add_argument("mods", nargs="?", help="mods dir (default <target>/mods)")
+    ap.add_argument(
+        "--manifest",
+        metavar="FILE",
+        help="item manifest (manifest.py build) to validate against "
+        "instead of scanning jars",
+    )
+    args = ap.parse_args(argv[1:])
+    arg = Path(args.target)
+    mods_dir = Path(args.mods) if args.mods else arg / "mods"
     # accept either an instance minecraft/ dir (config/ftbquests/quests) or a bare
     # generated book dir that already contains chapters/
     book = (
@@ -179,8 +164,13 @@ def main(argv: list[str]) -> int:
         if (arg / "config/ftbquests/quests").is_dir()
         else arg
     )
-    existing, craftable = index_jars(mods_dir)
-    stats = resolve_book(book, existing, craftable)
+    import manifest as manifest_mod
+
+    existing, source = manifest_mod.known_ids(
+        mods_dir, Path(args.manifest) if args.manifest else None
+    )
+    print(f"item ids from {source}")
+    stats = resolve_book(book, existing)
     print(json.dumps(stats, indent=1))
     return 0
 

@@ -40,12 +40,18 @@ Rules implemented:
   R19 a crate-named reward table (crate/loot in the file name) without
       a rarity preset word (common/uncommon/rare/epic/legendary) gets
       no auto loot-crate styling.                              (WARN)
+  R20 task types that fail silently (ported from FUQ validate.py, which
+      verified them against a live server): `stage` is HARD — FTB accepts
+      it, silently rewrites it to `type: "custom"`, and the quest becomes
+      uncompletable (the book loads, the quest count is right, nothing
+      errors); `location` is WARN — it works but pins the quest to fixed
+      coordinates in one world.                                (WARN/HARD)
 
 (R12 — inline description duplicated in lang — was dropped: the upconverter
 moves inline text to lang, so the duplicate no longer occurs in new books.)
 
 `--strict` promotes WARN rules (R3-missing, R10, R14-unknown, R15-unknown-key,
-R16, R17, R19) to hard findings.
+R16, R17, R19, R20-location) to hard findings.
 
 The task/reward type table and field requirements come from the vendored
 ftb-quests reference: references/tasks-and-rewards.md (same rules doc,
@@ -168,6 +174,11 @@ TITLE_VALUE = re.compile(
 STRIP_CODES = re.compile(r"&[0-9a-fk-orA-FK-OR]")
 CRATE_HINT = re.compile(r"crate|loot", re.I)
 RARITY_WORDS = ("common", "uncommon", "rare", "epic", "legendary")
+
+# --- R20: task types that fail silently (ported from FUQ validate.py) ------
+# `stage` was verified against a real server: FTB Quests accepts it, silently
+# rewrites it to `type: "custom"`, and the quest can never be completed.
+STAGE_LIKE_TYPES = {"stage": "hard", "location": "warn"}
 
 HEXISH = re.compile(r"^[0-9A-Fa-f]+$")
 
@@ -618,6 +629,23 @@ def lint(quests_dir: Path) -> list[str]:
                 "rarity preset word (common/uncommon/rare/epic/legendary) — "
                 "no auto loot-crate styling (R19)"
             )
+
+    # --- R20: task types that fail silently (ported from FUQ) --------------
+    for name, text in texts.items():
+        for t, _span, line_no in type_objects(text):
+            if t not in STAGE_LIKE_TYPES:
+                continue
+            if STAGE_LIKE_TYPES[t] == "hard":
+                findings.append(
+                    f"{name}:{line_no}: task type {t!r} — FTB silently "
+                    f'rewrites it to "custom" and the quest can never be '
+                    "completed (R20)"
+                )
+            else:
+                findings.append(
+                    f"WARN {name}:{line_no}: task type {t!r} pins the quest "
+                    "to fixed coordinates in one world (R20)"
+                )
 
     return findings
 

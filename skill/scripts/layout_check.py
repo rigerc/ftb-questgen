@@ -24,6 +24,12 @@ It parses each chapter's quest blocks (`id`, `x`, `y`, `size`,
                       units outside the chapter content bbox — a panel
                       parked off the chain renders where nobody looks
                                                                (WARN)
+  L9  line under node a dependency line runs under an unrelated quest,
+                      which reads as part of the chain — move one of the
+                      two (ported from FUQ validate.py check_layout) (WARN)
+  L10 redundant dep   a prerequisite another dependency already implies;
+                      the edge changes nothing and draws a line across
+                      the chapter (ported from FUQ validate.py)    (WARN)
 
 usage:
   python layout_check.py <book_or_donor> [--json] [--max-overlaps 0]
@@ -56,6 +62,14 @@ DEP_ITEM = re.compile(r'"([^"]+)"')
 CHAPTER_ICON = re.compile(r'^\ticon:\s*(?:\{\s*)?id:\s*"([^"]+)"', re.M)
 TASK_ITEM = re.compile(r'\bitem:\s*\{?\s*id:\s*"([^"]+)"')
 IMAGE_SRC = re.compile(r'^\t\t\timage:\s*"([^"]+)"', re.M)
+HIDE_LINES = re.compile(r"^\tdefault_hide_dependency_lines:\s*true\s*$", re.M)
+
+# --- L9/L10 geometry, ported from FUQ validate.py (check_layout) -----------
+#: How close to an unrelated node's centre a dependency line may pass.
+ICON_CLEARANCE = 0.55
+#: How far along a dependency line to bother looking. Both ends are anchored
+#: to a quest by definition, so only the middle stretch can be ambiguous.
+LINE_INTERIOR = (0.08, 0.92)
 
 
 def _num(m: re.Match | None) -> float | None:
@@ -107,6 +121,83 @@ def _images(text: str) -> list[dict]:
                 "y": _num(Y_AT.search(block)),
             }
         )
+    return out
+
+
+def _passes_under(
+    start: tuple[float, float],
+    end: tuple[float, float],
+    point: tuple[float, float],
+) -> bool:
+    """Does the segment start->end run under a quest sitting at point?
+
+    Ported from FUQ validate.py `_passes_under` (the check that found 19
+    crossings between Refined Storage and AE2 against 0-4 elsewhere).
+    """
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    length_sq = dx * dx + dy * dy
+    if not length_sq:
+        return False
+    along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / length_sq
+    if not LINE_INTERIOR[0] < along < LINE_INTERIOR[1]:
+        return False
+    return (
+        abs(start[0] + along * dx - point[0]) < ICON_CLEARANCE
+        and abs(start[1] + along * dy - point[1]) < ICON_CLEARANCE
+    )
+
+
+def _implied_by_siblings(
+    quest_deps: list[str], target: str, deps: dict[str, list[str]]
+) -> bool:
+    """Is `target` already reachable through one of the quest's other deps?
+
+    If so, FTB still draws the edge, so it is a line across the chapter
+    that tells the player nothing they did not already know. Ported from
+    FUQ validate.py `_implied_by_siblings`.
+    """
+    seen: set[str] = set()
+    stack = [d for d in quest_deps if d != target]
+    while stack:
+        node = stack.pop()
+        if node == target:
+            return True
+        if node in seen:
+            continue
+        seen.add(node)
+        stack.extend(deps.get(node, []))
+    return target in seen
+
+
+def _line_findings(quests: list[dict]) -> list[tuple[str, str, str]]:
+    """(code, dep, quest) for every L9 crossing and L10 redundant edge.
+
+    Callers skip it when the chapter hides dependency lines: nothing is
+    drawn, so line geometry cannot mislead anyone.
+    """
+    out: list[tuple[str, str, str]] = []
+    place = {
+        q["id"]: (q["x"], q["y"])
+        for q in quests
+        if q["x"] is not None and q["y"] is not None
+    }
+    ids = set(place)
+    deps: dict[str, list[str]] = {q["id"]: q["deps"] for q in quests}
+    for q in quests:
+        if q["x"] is None or q["y"] is None:
+            continue
+        local = [d for d in q["deps"] if d in ids]
+        for dep in local:
+            if dep not in place:
+                continue
+            if _implied_by_siblings(local, dep, deps):
+                out.append(("L10", dep, q["id"]))
+                continue  # a redundant edge is the finding; crossing moot
+            other_ids = [i for i in ids if i not in (q["id"], dep)]
+            for other in other_ids:
+                if _passes_under(place[dep], (q["x"], q["y"]), place[other]):
+                    out.append(("L9", dep, q["id"]))
+                    break  # one witness per edge is enough
     return out
 
 
@@ -300,6 +391,22 @@ def findings(
                     out.append(
                         f"WARN {name}: dependency {a} -> {b} spans {length:g} units "
                         f"(median {median:g}, limit 3x) (L5)"
+                    )
+
+        # L9/L10 (ported from FUQ validate.py): only when the chapter draws
+        # its dependency lines — when they are hidden, geometry misleads nobody
+        if not HIDE_LINES.search(text):
+            for code, dep, qid in _line_findings(quests):
+                if code == "L10":
+                    out.append(
+                        f"WARN {name}: dependency {dep} -> {qid} is already "
+                        "implied by another dependency — the edge draws a line "
+                        "that means nothing (L10)"
+                    )
+                else:
+                    out.append(
+                        f"WARN {name}: dependency {dep} -> {qid} passes under "
+                        "an unrelated quest — move one of them (L9)"
                     )
 
         if max_title_chars:

@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import zipfile
 import json
 import os
 import shutil
@@ -226,6 +227,16 @@ LINT_CASES = [
         "R13",
     ),
     (
+        "R20 hard-flags a stage task (FTB silently rewrites it to custom)",
+        lambda c, l: (c.replace('type: "checkmark"', 'type: "stage"'), l),
+        "R20",
+    ),
+    (
+        "R20 warns on a location task (pins world coordinates)",
+        lambda c, l: (c.replace('type: "checkmark"', 'type: "location"'), l),
+        "R20",
+    ),
+    (
         "R9 flags templating residue",
         lambda c, l: (
             c.replace(
@@ -323,6 +334,109 @@ LINT_CASES = [
         "R18",
     ),
 ]
+
+
+def test_qid() -> None:
+    print("computed ids (--module)")
+    import merge_book
+    import snbtio
+
+    import questenv  # noqa: F401  (side effect: fuq tools dir)
+
+    sys.path.insert(0, questenv.fuq_tools_dir())
+    import qid
+
+    MODULE = 0x70
+    host_a = host_book("qid-a/instance/minecraft/config/ftbquests/quests")
+    host_b = host_book("qid-b/instance/minecraft/config/ftbquests/quests")
+    donor = donor_book("qid-donor")
+    env = {"TMPDIR": str(TMP), "QUESTGEN_SKIP_LIVE_CHECK": "1"}
+
+    call(
+        merge_book.main,
+        [
+            "merge_book.py",
+            str(host_a),
+            str(donor),
+            "--chapter",
+            "Fixture Mod",
+            "--module",
+            "0x70",
+        ],
+        env=env,
+    )
+    # same input + module => identical bytes (no seed involved)
+    call(
+        merge_book.main,
+        [
+            "merge_book.py",
+            str(host_b),
+            str(donor),
+            "--chapter",
+            "Fixture Mod",
+            "--module",
+            "112",
+        ],
+        env=env,
+    )
+    a = tree(host_a)
+    check(
+        "computed ids are reproducible (0x70 == decimal 112)",
+        a == tree(host_b),
+        "\n".join(
+            sorted(
+                {
+                    k
+                    for k in a.keys() | tree(host_b).keys()
+                    if a.get(k) != tree(host_b).get(k)
+                }
+            )
+        ),
+    )
+
+    chapter_path = host_a / "chapters" / "fixture_mod_progression.snbt"
+    data, _nl = snbtio.read_file(chapter_path)
+    check(
+        "chapter id computed from module + slot",
+        data["id"] == qid.qid(MODULE, 1, "chapter", 0, 1),
+        str(data["id"]),
+    )
+    check(
+        "group id computed module-wide",
+        data["group"] == qid.qid(MODULE, 0, "chapter_group", 0, 1),
+        str(data["group"]),
+    )
+    quest_ids = sorted(str(q["id"]) for q in data["quests"])
+    check(
+        "quest ids computed per owner slot",
+        quest_ids == [qid.qid(MODULE, 1, "quest", owner, 0) for owner in (1, 2, 3)],
+        str(quest_ids),
+    )
+    check(
+        "every computed id is a loadable positive long",
+        all(fuqids_ok(str(i)) for i in [data["id"], data["group"], *quest_ids]),
+        str([data["id"], data["group"], *quest_ids]),
+    )
+
+    # conservative renumbering: a second pass keeps every id it already gave
+    remap = fuqids_remap(data, MODULE)
+    check(
+        "re-merging (re-run of chapter_remap) renumbers nothing",
+        all(old == new for old, new in remap.items()),
+        str({k: v for k, v in remap.items() if k != v}),
+    )
+
+
+def fuqids_ok(hex_id: str) -> bool:
+    import fuqids
+
+    return fuqids.is_loadable(hex_id)
+
+
+def fuqids_remap(data: dict, module: int) -> dict:
+    import fuqids
+
+    return fuqids.chapter_remap(data, module)
 
 
 def test_lint_table() -> None:
@@ -476,6 +590,60 @@ def test_layout() -> None:
             f"\t\t\tx: {x:.1f}d\n\t\t\ty: {y:.1f}d\n\t\t}}\n"
         )
 
+    # L9: a dependency line that runs under an unrelated quest
+    book = synth(
+        "lay-under",
+        quest("1C1C1C1C1C1C1C1C", 0.0, 0.0)  # target at the left
+        + quest("1D1D1D1D1D1D1D1D", 5.0, 0.0)  # bystander in the middle
+        + quest("2A2A2A2A2A2A2A2A", 10.0, 0.0, '"1C1C1C1C1C1C1C1C"'),
+    )
+    f = layout_check.findings(book)
+    check(
+        "L9 flags a dependency line passing under an unrelated quest",
+        any(
+            "(L9)" in x and "2A2A2A2A2A2A2A2A" in x and "1C1C1C1C1C1C1C1C" in x
+            for x in f
+        ),
+        "\n".join(f),
+    )
+
+    # L10: a prerequisite another dependency already implies
+    book = synth(
+        "lay-redundant",
+        quest("1C1C1C1C1C1C1C1C", 0.0, 0.0)
+        + quest("1D1D1D1D1D1D1D1D", 1.0, 0.0, '"1C1C1C1C1C1C1C1C"')
+        + quest(
+            "2A2A2A2A2A2A2A2A",
+            2.0,
+            0.0,
+            '"1C1C1C1C1C1C1C1C" "1D1D1D1D1D1D1D1D"',
+        ),
+    )
+    f = layout_check.findings(book)
+    check(
+        "L10 flags a redundant dependency",
+        any("(L10)" in x and "2A2A2A2A2A2A2A2A" in x for x in f),
+        "\n".join(f),
+    )
+    check(
+        "L10 names the implied edge, not the direct one",
+        any("(L10)" in x and "1C1C1C1C1C1C1C1C" in x for x in f),
+    )
+
+    # ...and a clean chain produces neither
+    book = synth(
+        "lay-clean",
+        quest("1C1C1C1C1C1C1C1C", 0.0, 0.0)
+        + quest("1D1D1D1D1D1D1D1D", 1.0, 0.0, '"1C1C1C1C1C1C1C1C"')
+        + quest("2A2A2A2A2A2A2A2A", 2.0, 0.0, '"1D1D1D1D1D1D1D1D"'),
+    )
+    f = layout_check.findings(book)
+    check(
+        "clean chain reports no L9/L10 findings",
+        not [x for x in f if "(L9)" in x or "(L10)" in x],
+        "\n".join(f),
+    )
+
     # two nodes 0.5 apart with size 1.0 -> boxes intersect -> hard L1
     book = synth(
         "lay-overlap",
@@ -588,6 +756,383 @@ def test_restamp() -> None:
     check("lang keys remapped with the ids", CH not in a_lang and ".title:" in a_lang)
     groups = (a / "chapter_groups.snbt").read_text()
     check("group ids remapped", G not in groups and 'id: "' in groups)
+
+
+def test_resolver() -> None:
+    print("missing_item_resolver")
+    import missing_item_resolver
+
+    book = TMP / "resolver"
+    (book / "chapters").mkdir(parents=True)
+    (book / "lang").mkdir()
+    (book / "chapters" / "resolver.snbt").write_text(
+        '{\n\tfilename: "resolver"\n\tid: "1A1A1A1A1A1A1A1A"\n\tquests: [\n'
+        '\t\t{\n\t\t\tid: "1B1B1B1B1B1B1B1B"\n\t\t\ttasks: [{\n'
+        '\t\t\t\t\tid: "1C1C1C1C1C1C1C1C"\n'
+        '\t\t\t\t\titem: { components: { "ftbquests:missing_item": "minecraft:stone" }, count: 5 }\n'
+        '\t\t\t\t\ttype: "item"\n\t\t\t\t}]\n\t\t}\n\t]\n}\n'
+    )
+    mods = TMP / "resolver-mods"
+    mods.mkdir(exist_ok=True)
+
+    call(missing_item_resolver.main, ["missing_item_resolver.py", str(book), str(mods)])
+
+    after = (book / "chapters" / "resolver.snbt").read_text()
+    check("placeholder rewritten", "ftbquests:missing_item" not in after, after[:300])
+    check("target id kept", 'id: "minecraft:stone"' in after)
+    check("count preserved", "count: 5" in after, after[:300])
+
+
+def test_module_restamp() -> None:
+    print("restamp --module (computed)")
+    import restamp_book
+    import snbtio
+
+    import questenv  # noqa: F401
+
+    sys.path.insert(0, questenv.fuq_tools_dir())
+    import qid
+
+    donor = donor_book("restamp-mod")
+    out_a, out_b = TMP / "rm-a", TMP / "rm-b"
+    call(
+        restamp_book.main,
+        ["restamp_book.py", str(donor), "--module", "0x70", "--out", str(out_a)],
+    )
+    call(
+        restamp_book.main,
+        ["restamp_book.py", str(donor), "--module", "112", "--out", str(out_b)],
+    )
+    a = tree(out_a)
+    check(
+        "computed restamp is reproducible (0x70 == decimal 112)",
+        a == tree(out_b),
+        "\n".join(
+            sorted(
+                k
+                for k in a.keys() | tree(out_b).keys()
+                if a.get(k) != tree(out_b).get(k)
+            )
+        ),
+    )
+
+    chapter, _nl = snbtio.read_file(out_a / "chapters" / "mod_chapter.snbt")
+    check(
+        "chapter id computed from module + file order",
+        chapter["id"] == qid.qid(0x70, 1, "chapter", 0, 1),
+        str(chapter["id"]),
+    )
+    table_file = out_a / "reward_tables" / "common_crate.snbt"
+    if table_file.exists():
+        table, _nl = snbtio.read_file(table_file)
+        check(
+            "reward table id computed module-wide",
+            table["id"] == qid.qid(0x70, 0, "reward_table", 0, 1),
+            str(table["id"]),
+        )
+        check(
+            "chapter table_id long follows the restamped table",
+            int(chapter["quests"][0]["rewards"][0]["table_id"].value)
+            == qid.to_long(str(table["id"])),
+            str(chapter["quests"][0]["rewards"][0].get("table_id")),
+        )
+    lang, _nl = snbtio.read_file(out_a / "lang" / "en_us.snbt")
+    check(
+        "lang keys re-keyed to the computed ids",
+        f"chapter.{chapter['id']}.title" in lang,
+        str(list(lang)[:4]),
+    )
+    # the seeded path is untouched and still works
+    out_c = TMP / "rm-c"
+    call(
+        restamp_book.main,
+        ["restamp_book.py", str(donor), "--seed", "k", "--out", str(out_c)],
+    )
+    check("seeded restamp still runs", (out_c / "chapters").is_dir())
+
+
+def test_manifest() -> None:
+    print("item manifests (FUQ scheme)")
+    import manifest
+
+    mods = TMP / "manifest-mods"
+    mods.mkdir(parents=True, exist_ok=True)
+    jar = mods / "fakemod.jar"
+    with zipfile.ZipFile(jar, "w") as zf:
+        zf.writestr(
+            "assets/fakemod/lang/en_us.json",
+            json.dumps(
+                {
+                    "item.fakemod.doodad": "Doodad",
+                    "item.fakemod.doodad.desc": "tooltip — not an item",
+                    "item.mekanismtools.bronze_shield.black": "trap",
+                }
+            ),
+        )
+    out = TMP / "fakemod-items.json"
+    manifest.build(mods, out)
+    ids = manifest.load(out)
+    check(
+        "manifest contains the jar's item",
+        "fakemod:doodad" in ids,
+        str(sorted(ids))[:200],
+    )
+    check("vanilla ids come from the committed snapshot", "minecraft:stone" in ids)
+    check(
+        "dotted tooltip keys do not become phantom items",
+        "fakemod:doodad.desc" not in ids and "fakemod:doodad.black" not in ids,
+        str(sorted(ids))[:200],
+    )
+    # byte-reproducible rebuild
+    out2 = TMP / "fakemod-items-2.json"
+    manifest.build(mods, out2)
+    check(
+        "manifest rebuild is byte-reproducible",
+        out.read_bytes() == out2.read_bytes(),
+    )
+
+
+def test_derive() -> None:
+    print("derive generator (recipe graph)")
+    import derive_donor
+    import snbtio
+
+    import questenv  # noqa: F401
+
+    sys.path.insert(0, questenv.fuq_tools_dir())
+    import qid
+
+    mods = TMP / "derive-mods"
+    mods.mkdir(parents=True, exist_ok=True)
+    jar = mods / "testmod.jar"
+    with zipfile.ZipFile(jar, "w") as zf:
+        zf.writestr(
+            "data/testmod/recipes/brick.json",
+            json.dumps(
+                {
+                    "type": "minecraft:crafting",
+                    "result": {"id": "testmod:brick"},
+                    "ingredients": {"x": "minecraft:clay_ball"},
+                }
+            ),
+        )
+        zf.writestr(
+            "data/testmod/recipes/block.json",
+            json.dumps(
+                {
+                    "type": "minecraft:crafting",
+                    "result": {"id": "testmod:block"},
+                    "ingredients": {"x": "testmod:brick"},
+                }
+            ),
+        )
+        zf.writestr(
+            "assets/testmod/lang/en_us.json",
+            json.dumps(
+                {"item.testmod.brick": "Brick", "item.testmod.block": "Brick Block"}
+            ),
+        )
+    out = TMP / "derive-out"
+    call(
+        derive_donor.main,
+        [
+            "derive_donor.py",
+            str(mods),
+            "--mod",
+            "testmod",
+            "--module",
+            "0x70",
+            "-o",
+            str(out),
+        ],
+    )
+    chapter_path = out / "chapters" / "testmod.snbt"
+    check("derived chapter written", chapter_path.exists())
+    data, _nl = snbtio.read_file(chapter_path)
+    check(
+        "derived ids are computed (module 0x70, chapter 1)",
+        data["id"] == qid.qid(0x70, 1, "chapter", 0, 1),
+        str(data["id"]),
+    )
+    check(
+        "derived chapter carries quests with dependencies",
+        isinstance(data.get("quests"), list) and len(data["quests"]) >= 2,
+        str(len(data.get("quests", []))),
+    )
+    lang, _nl = snbtio.read_file(out / "lang" / "en_us.snbt")
+    check(
+        "chapter title migrated to lang",
+        f"chapter.{data['id']}.title" in lang,
+        str(list(lang)[:5]),
+    )
+    gid = data.get("group")
+    check(
+        "group title in lang (R18)",
+        isinstance(gid, str) and f"chapter_group.{gid}.title" in lang,
+        str(gid),
+    )
+    import snbt_lint
+
+    findings = snbt_lint.lint(out)
+    check(
+        "derived book lints hard-free",
+        not [f for f in findings if not f.startswith("WARN ")],
+        "\n".join(findings),
+    )
+    # analyse mode writes nothing
+    out2 = TMP / "derive-analyse"
+    out2.mkdir()
+    out_a, _e = call(
+        derive_donor.main,
+        [
+            "derive_donor.py",
+            str(mods),
+            "--mod",
+            "testmod",
+            "--analyse",
+            "-o",
+            str(out2),
+        ],
+    )
+    check(
+        "analyse mode prints the graph, writes nothing",
+        "recipes" in out_a and not list(out2.rglob("*.snbt")),
+        out_a[:200],
+    )
+
+
+def test_relayout() -> None:
+    print("layout_fix (spaghetti prevention)")
+    import layout_fix
+    import snbtio
+
+    def synth(name: str, quests: str) -> Path:
+        book = TMP / name
+        (book / "chapters").mkdir(parents=True, exist_ok=True)
+        (book / "lang").mkdir(exist_ok=True)
+        (book / "chapters" / "one.snbt").write_text(
+            '{\n\tfilename: "one"\n\tid: "1B1B1B1B1B1B1B1B"\n\tquests: [\n'
+            + quests
+            + "\t]\n}\n"
+        )
+        return book
+
+    def quest(qid: str, x: float, y: float, deps: str = "") -> str:
+        d = f"\t\t\tdependencies: [{deps}]\n" if deps else ""
+        return (
+            f'\t\t{{\n{d}\t\t\tid: "{qid}"\n\t\t\ttasks: [{{\n'
+            f'\t\t\t\t\tid: "{qid[:8]}0000AAAA1111"\n'
+            '\t\t\t\t\ttype: "checkmark"\n\t\t\t}]\n'
+            f"\t\t\tx: {x:.1f}d\n\t\t\ty: {y:.1f}d\n\t\t}}\n"
+        )
+
+    # hub-and-spoke: a hub on the far left, eight dependants on the right —
+    # every edge crosses the middle of the chapter
+    hub = "1C1C1C1C1C1C1C1C"
+    spoke_quests = "".join(
+        quest(f"{i:02X}AAAA1111BBBB22", 4.0, float(i), f'"{hub}"') for i in range(1, 9)
+    )
+    book = synth("fix-spaghetti", quest(hub, 0.0, 0.0) + spoke_quests)
+    before = layout_check.findings(book)
+    n_before = len([f for f in before if "(L9)" in f or "(L5)" in f])
+
+    out, _e = call(layout_fix.main, ["layout_fix.py", str(book)], expect=0)
+    check(
+        "relayout reports the moved quests",
+        "moved" in out and "tier(s)" in out,
+        out[:200],
+    )
+    after = layout_check.findings(book)
+    n_after = len([f for f in after if "(L9)" in f or "(L5)" in f])
+    check(
+        f"spaghetti collapses under relayout ({n_before} -> {n_after} line findings)",
+        n_before > 0 and n_after == 0,
+        "\n".join(after),
+    )
+
+    # the graph itself is untouched: same ids, same deps, only x/y moved
+    data, _nl = snbtio.read_file(book / "chapters" / "one.snbt")
+    ids = [q["id"] for q in data["quests"]]
+    deps = [str(d) for q in data["quests"] for d in q.get("dependencies", [])]
+    check("relayout keeps every quest id", len(ids) == 9 and hub in ids)
+    check("relayout keeps every dependency", len(deps) == 8 and deps.count(hub) == 8)
+    check(
+        "relayout produces tiered columns (hub tier 0, spokes tier 1)",
+        layout_fix.tiers_of(data["quests"])[hub] == 0
+        and all(
+            layout_fix.tiers_of(data["quests"])[q["id"]] == 1
+            for q in data["quests"]
+            if q["id"] != hub
+        ),
+    )
+
+    # a chain laid out as a tangle straightens into one tier per link
+    chain = (
+        quest("21AAAA000000010000", 5.0, 0.0)
+        + quest("21AAAA000000020000", 0.0, 3.0, '"21AAAA000000010000"')
+        + quest("21AAAA000000030000", 2.0, 3.0, '"21AAAA000000020000"')
+        + quest("21AAAA000000040000", 1.0, 7.0, '"21AAAA000000030000"')
+    )
+    book2 = synth("fix-chain", chain)
+    _o2 = call(layout_fix.main, ["layout_fix.py", str(book2)], expect=0)
+    data2, _nl = snbtio.read_file(book2 / "chapters" / "one.snbt")
+    xs = sorted(q["x"].value for q in data2["quests"])
+    check(
+        "a chain becomes four ordered columns",
+        xs == [0.0, 1.5, 3.0, 4.5],
+        str(xs),
+    )
+
+    # determinism + idempotence: a second run moves nothing and changes no bytes
+    bytes_first = (book / "chapters" / "one.snbt").read_bytes()
+    _o3 = call(layout_fix.main, ["layout_fix.py", str(book)], expect=1)
+    check(
+        "relayout is idempotent (second run exits 1: nothing to do)",
+        (book / "chapters" / "one.snbt").read_bytes() == bytes_first,
+    )
+
+    # hidden dependency lines are skipped by design
+    hidden = synth("fix-hidden", quest(hub, 0.0, 0.0))
+    hpath = hidden / "chapters" / "one.snbt"
+    hpath.write_text(
+        hpath.read_text().replace(
+            '\tfilename: "one"',
+            '\tfilename: "one"\n\tdefault_hide_dependency_lines: true',
+        )
+    )
+    _o4, _e4 = call(layout_fix.main, ["layout_fix.py", str(hidden)], expect=1)
+    check(
+        "chapters with hidden dependency lines are skipped",
+        "skipped" in _o4,
+        _o4[:200],
+    )
+
+
+def test_testbed_gate() -> None:
+    print("testbed gate (setup validation)")
+    import testbed_gate
+
+    book = donor_book("gate")
+    # no testbed on this machine: the gate must say so cleanly, not crash
+    _out, err = call(
+        testbed_gate.main,
+        ["testbed_gate.py", str(book), str(book)],
+        expect=None,
+        env={"QUESTGEN_SKIP_LIVE_CHECK": "1"},
+    )
+    check(
+        "gate reports a missing testbed setup",
+        "testbed is not set up" in err or "EULA" in err,
+        err[-300:],
+    )
+    book_dir = TMP / "gate-nobook"
+    book_dir.mkdir()
+    _out2, err2 = call(
+        testbed_gate.main,
+        ["testbed_gate.py", str(book_dir), str(book_dir)],
+        expect=None,
+    )
+    check("gate refuses a book with no chapters/", "chapters/" in err2, err2[-200:])
 
 
 def test_cli() -> None:
@@ -792,7 +1337,11 @@ def test_merge_one_command() -> None:
         "CRLF preserved in chapter_groups", b"\r\n" in groups and b"\n\t\t{" in groups
     )
     check("new group appended", groups.count(b"id:") == 2)
-    check("one-line group style kept", b'{ id: "' in groups, groups.decode())
+    check(
+        "group entries in canonical form",
+        b'{ id: "' not in groups and groups.count(b"id:") == 2,
+        groups.decode(),
+    )
     lang = (host / "lang" / "en_us.snbt").read_bytes()
     check("CRLF preserved in lang", b"\r\n" in lang)
     check("lang got the chapter title", b"Fixture Mod" in lang)
@@ -1089,12 +1638,19 @@ def test_balance() -> None:
 TIERS: dict[str, list] = {
     "unit": [
         test_ids,
+        test_qid,
         test_lint_table,
         test_upconvert,
+        test_resolver,
         test_layout,
+        test_relayout,
         test_balance,
         test_cli,
         test_restamp,
+        test_module_restamp,
+        test_manifest,
+        test_derive,
+        test_testbed_gate,
         test_verify_shape,
     ],
     "contract": [test_prep_shim, test_merge_one_command, test_determinism, test_golden],

@@ -12,8 +12,9 @@ endings) and one live check after boot. The core path needs **Python 3.13
 only**; the optional screenshot rig lives in `visual/` (JDK 21 + Node, opt-in).
 
 **Everything lives in this skill directory.** `scripts/bootstrap.sh` fetches
-AutoQuestGen (pinned) + venv into `work/` (needs git + Python 3.13, nothing
-else). A prebuilt checkout works too: `QUESTGEN_AAG=<dir> QUESTGEN_WORK=<dir>`.
+AutoQuestGen (pinned) + venv **and the ftb-universal-questbook engine tools**
+(pinned, stdlib-only) into `work/` (needs git + Python 3.13, nothing else).
+A prebuilt checkout works too: `QUESTGEN_AAG=<dir> QUESTGEN_FUQ=<tools> QUESTGEN_WORK=<dir>`.
 
 ## The core commands
 
@@ -24,6 +25,29 @@ scripts/merge_book.py <book> <donor> --chapter/--title ...     # add to a book
 python3 scripts/verify_load.py <instance>/minecraft            # after first boot
 python3 scripts/balance_report.py <book> [--json]              # reward review (report only)
 ```
+
+`generate_book.sh` relayouts every generated chapter on its dependency graph
+before the gates (`scripts/layout_fix.py`: tier = longest-path depth, one
+column per tier, rows pulled toward their parents so lines run parallel —
+AAG's hub-and-spoke generated 74 line-crossing warnings on pack-b's oritech
+chapter; the relayout took it to 11). `--no-relayout` keeps generated
+positions; run `layout_fix.py <book> [--chapter NAME]` by hand any time
+(`--dry-run` reports what would move). Chapters with
+`default_hide_dependency_lines: true` are skipped — nothing is drawn, so
+geometry cannot mislead anyone.
+
+Generator choices on `generate_book.sh`:
+
+- `--generator aag` (default) — AutoQuestGen questline; extra args go to it.
+- `--generator derive --mod <modid>` — no AutoQuestGen: FUQ's recipe-graph
+  drafter computes a chapter skeleton from the mod's own recipes
+  (`--analyse` prints the graph first; `--no-collapse` for tiered tech
+  mods; `--tier-words` for a mod with its own tier vocabulary). The output
+  is a DRAFT: structure derived, prose yours.
+- `--testbed` — after lint, boot FUQ's throwaway NeoForge server
+  (`scripts/testbed_gate.py`) and fail on invalid-item lines or a quest
+  count different from the book on disk. One-time setup, explicit EULA:
+  `python3 <fuq-tools>/testbed.py setup --accept-eula` (~700 MB).
 
 **1. Preflight.** The pack needs MC 1.21.1 + NeoForge + FTB Quests
 2101.1.38+ for the full loop. 1.21.4+ (AutoQuestGen refuses), no FTB Quests,
@@ -49,17 +73,24 @@ scripts/merge_book.py <existing_book> <raw_donor> \
     --chapter "Oritech" --group-title "ORITECH" --seed pack-b-oritech
 ```
 
-It selects one chapter (`--chapter` stem/filename or `--title` regex via the
-donor lang), prunes external deps, strips image decorations and table-backed
-rewards, restamps every id deterministically (`<seed>:<old id>` — same seed +
-donor → same ids), and merges: collision check, reward-table and (with
-`--validate-items <pack>`) item validation, line-ending preservation, group
-reuse by title (`--group-id <existing group>` joins it), `order_index` bump,
-sibling backup, and a findings delta. `--dry-run` prints the plan. The
-donor prep happens in a temp dir — nothing is left behind. `prep_donor.py` is
-a deprecated shim kept for old command lines. A whole-donor deterministic
-restamp is available standalone: `scripts/restamp_book.py <book> --seed KEY
---out DIR`.
+Pass `--module 0x70` instead of `--seed` to get **computed ids** on the FUQ
+scheme (`7B MM CC TT …`) instead of seeded-random ones: the chapter claims
+module 0x70 (the block reserved for generated content, 0x70–0x7F), quests
+and tasks are numbered by slot, and a re-merge renumbers nothing — player
+progress survives. It selects one chapter (`--chapter` stem/filename or
+`--title` regex via the donor lang), prunes external deps, strips image
+decorations and table-backed rewards, and merges: collision check,
+reward-table and (with `--validate-items <pack>`) item validation — which
+prefers an item manifest (`--items-manifest FILE`, built once per pack with
+`scripts/manifest.py build <mods> -o items.json`; env
+`QUESTGEN_ITEMS_MANIFEST` sets a default; without one it scans the jars) —
+line-ending preservation, group reuse by title (`--group-id <existing
+group>` joins it), `order_index` bump, sibling backup, and a findings
+delta. `--dry-run` prints the plan. The donor prep happens in a temp dir —
+nothing is left behind. `prep_donor.py` is a deprecated shim kept for old
+command lines. A whole-donor deterministic restamp is available standalone:
+`scripts/restamp_book.py <book> --seed KEY --out DIR` (byte-surgical) or
+`--module 0x71 --out DIR` (computed, whole book incl. reward tables).
 
 **4. Verify after boot.** Readiness is not correctness: stop the client before
 any write (it re-saves the book on exit), then after the first boot run
@@ -76,8 +107,13 @@ loses its `group:`, every `quest.<id>.*` lang key is orphaned (blank titles),
 and saved progress detaches. The book still "loads", so lint and the health
 endpoint both look fine.
 
-- Never mint ids by hand. Use `scripts/ftb_ids.py` (`new_id()`,
-  `safe_hexid()`, `is_loadable()`); `snbt_lint.py` rule **R13** enforces it.
+- Never mint ids by hand. Two sanctioned schemes: `scripts/ftb_ids.py`
+  (`new_id()`, `safe_hexid()`, `is_loadable()`) for seeded-random donor
+  ids, and `scripts/fuqids.py` for **computed** ids (`7B MM CC TT AAAA
+  BBBB`, module + slot — collisions impossible by construction, always a
+  positive long). Modules `0x70`–`0x7F` are reserved for generated
+  content; FUQ's library modules use the low numbers. `snbt_lint.py` rule
+  **R13** still enforces loadability on foreign ids.
 - `QUESTGEN_ID_SEED` makes unseeded minting reproducible; `QUESTGEN_NOW`
   freezes timestamps (backup dirs, provenance); `QUESTGEN_SKIP_LIVE_CHECK=1`
   skips the running-client guard (tests).
@@ -87,7 +123,7 @@ endpoint both look fine.
 
 ## The offline gates
 
-- `snbt_lint.py <book>` — R1–R11, R13–R19: id format, dependency targets, lang
+- `snbt_lint.py <book>` — R1–R11, R13–R20: id format, dependency targets, lang
   keys, filename match, unprefixed types, acyclic deps, comma separators,
   reward-table resolution, templating residue, group existence, **R13
   id < 2^63**, **R14 known task/reward types + required fields** (a `kill`
@@ -102,16 +138,24 @@ endpoint both look fine.
   (every group in `chapter_groups.snbt` needs a `chapter_group.<id>.title`
   lang key, or the sidebar header renders blank), **R19 crate rarity
   naming** (a crate/loot-named reward table without common/uncommon/rare/
-  epic/legendary in its name gets no auto crate styling). R3 also flags a
+  epic/legendary in its name gets no auto crate styling), **R20 silent task
+  types** (ported from FUQ, verified on a live server: `stage` is HARD —
+  FTB silently rewrites it to `type: "custom"` and the quest can never be
+  completed; `location` warns — it pins world coordinates). R3 also flags a
   title that is blank once `&`-codes are stripped (hard) — the styled
   generator writes `"&e&l"`-style values for blank input. `--strict`
   promotes WARN rules (R3-missing, R10, R14-unknown, R15-unknown-key, R16,
-  R17, R19) to hard.
+  R17, R19, R20-location) to hard.
 - `layout_check.py <book_or_donor> [--json]` — pure geometry from the SNBT:
   node overlap / stacked x-y / out-of-bounds (hard); orphans, over-long
   dependency edges, title overflow, missing icons with `--mods`, decorative
-  images parked off the chapter content bbox (L8, warns).
+  images parked off the chapter content bbox (L8, warns), a dependency line
+  passing under an unrelated quest (L9, warns — ported from FUQ's
+  validator), and a redundant dependency implied by a sibling (L10, warns).
   Runs inside merge_book as a donor gate; also run it after layout edits.
+  After a layout edit, `layout_fix.py` can rebuild the grid from the graph
+  (tier columns, barycenter row order, fan-width-aware gaps) — it moves
+  only `x`/`y` and is deterministic.
 - `verify_load.py <book> --check-endings` — offline: flags mixed CRLF/LF
   (FTB Quests writes CRLF; a mixed book gets rewritten line-by-line on the
   next save).
@@ -152,7 +196,10 @@ the syntax source of truth — the lint rules (R14, R15, R17) encode them.
 - Placeholder items → re-run `missing_item_resolver.py <book> <pack mods>`.
 - Title/icon/position edits → stop the client, edit SNBT + lang, relaunch
   (`/ftbquests reload` does NOT re-parse changed chapter files). Re-mint any
-  new id with `ftb_ids.new_id` and re-run the gates.
+  new id with `ftb_ids.new_id` (or `fuqids` slots) and re-run the gates.
+  A chapter polished in game goes back through `merge_book.py` — pass
+  `--module` so only the quests you added are renumbered and existing
+  player progress keys survive.
 - A chapter vanished / lost titles / jumped groups → ids are the suspect:
   `verify_load.py` says `re-id'd` or `blank title`, meaning an id ≥ 2^63 was
   regenerated. Repair with `safe_hexid` and re-merge; do not "restart and hope".

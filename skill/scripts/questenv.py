@@ -21,6 +21,22 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
+from pathlib import Path
+
+
+def fuq_tools_dir() -> str:
+    """Directory of the vendored ftb-universal-questbook (FUQ) engine tools.
+
+    Engine primitives (snbt round-trip parser, computed ids, validator,
+    item manifests) are imported from there. Override with QUESTGEN_FUQ;
+    bootstrap.sh clones the pinned checkout into the skill's work/ dir.
+    """
+    return os.environ.get("QUESTGEN_FUQ") or str(
+        Path(__file__).resolve().parent.parent
+        / "work"
+        / "ftb-universal-questbook"
+        / "tools"
+    )
 
 
 def now() -> datetime:

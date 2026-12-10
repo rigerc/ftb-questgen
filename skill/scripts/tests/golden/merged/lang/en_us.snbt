@@ -1,13 +1,10 @@
 {
+	chapter.06F1298A9D324538.title: "Fixture Mod"
 	chapter.1B1B1B1B1B1B1B1B.title: "Welcome"
-	quest.1C1C1C1C1C1C1C1C.title: "Start"
 	chapter_group.1A1A1A1A1A1A1A1A.title: "GETTING STARTED"
-,
-	chapter.06F1298A9D324538.chapter_subtitle: ["&7fixture"],
-	quest.735E58083A7BF2F2.title: "First",
-	quest.735E58083A7BF2F2.quest_desc: ["&7inline text that must move to lang"],
-	quest.3F7A6B005F22C8B3.title: "Second",
-	quest.21B16D5CD628A5E9.title: "Third",
-	chapter.06F1298A9D324538.title: "Fixture Mod",
 	chapter_group.34F1B7C3160235EB.title: "FIXTURE MOD"
+	quest.1C1C1C1C1C1C1C1C.title: "Start"
+	quest.21B16D5CD628A5E9.title: "Third"
+	quest.3F7A6B005F22C8B3.title: "Second"
+	quest.735E58083A7BF2F2.title: "First"
 }
