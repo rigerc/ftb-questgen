@@ -148,6 +148,14 @@ What the pinned source settles, and what it corrected in the earlier plan:
      whole-file diff), while **untouched files stay byte-identical**. Newline policy is
      the one thing FUQ does not carry: keep each file's dominant ending (§6.4).
      Decision recorded in §6.2 and the M5 row.
+   - **The testbed tier is settled and adopted.** The canonical skill's `testbed_gate.py`
+     boots FUQ's throwaway NeoForge server — portable JDK + server under `work/`, nothing
+     system-wide, `--accept-eula` explicit, ~700 MB one-time — on a copy of the book and
+     fails on `Tried to load invalid item` log lines or a quest count different from the
+     book on disk. It is the one check that catches the typo'd-item load class above in a
+     live modded boot, which is exactly what Go's `verify` (two GETs) cannot do; it is
+     not ported into the binary and never runs in the Go test matrix (§13), but the
+     cutover keeps it as the live-check tier (M9, §12).
 8. **Candidate facts from the vendored qbedit Go implementation.** Same status as §1.7:
    settle against the pins before relying:
    - **Text shapes (inline style):** quest `subtitle` is always a plain string, never a
@@ -346,7 +354,7 @@ keeps them positive — and are built through the same type.
 | **M6** | `internal/gates` R14–R20 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19), **R20 silent task types** (settled, server-verified: `stage` is HARD — FTB silently rewrites it to `type: "custom"` and the quest can never complete — `location` is WARN; ported from FUQ's `validate.py` via the canonical skill, §1.7); `--strict` promotes the warn rules; the TODO-prose flag rides R9 (templating residue), not a new number — R20 is taken; the unescaped `&`/`{` display rules stay candidates (§1.7) until pinned |
 | **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` warns on an item the pack lacks (WARN per the §1.7 manifest decision); `pack manifest build` produces a manifest for a fixture pack that `spec check` and merge item validation read instead of rescanning jars; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
 | **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
-| **M9** | parity + cutover | generate/build/merge/verify/balance pass on 3 mods in both styles; generated specs for a mod produce byte-identical books across reruns and OSes; SKILL.md points at the binary; Python tree marked legacy |
+| **M9** | parity + cutover | generate/build/merge/verify/balance pass on 3 mods in both styles; generated specs for a mod produce byte-identical books across reruns and OSes; SKILL.md points at the binary; Python tree marked legacy; the testbed gate (§1.7) stays the live-check tier for generated books — Go `verify`'s two GETs do not replace it |
 
 Each milestone is shippable on its own and leaves `go test ./...` green on the CI matrix.
 
@@ -485,6 +493,12 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
   comment so drift is a test failure, not a runtime surprise).
 - **Platform matrix in CI.** `ubuntu-latest`, `windows-latest`, `macos-latest`, plus a
   cross-compile job. No test may require a shell, a network, or a game.
+- **Live-check tier (optional, outside the Go matrix).** The canonical skill's
+  `testbed_gate.py` boots a throwaway NeoForge server (FUQ testbed: portable JDK under
+  `work/`, `--accept-eula` explicit) on a copy of the book and fails on invalid-item
+  log lines or a quest count different from disk. No Go test requires it — CI stays
+  offline — but the cutover keeps it as the live check for generated books: the one
+  class `verify`'s two GETs cannot see (§1.7).
 - **Golden books (M4+).** Spec → book, checked in, `go test -update` regenerates; ids are
   seeded so goldens are stable across platforms.
 - **Geometry fixtures (M3).** Touching pair (pass), overlapping pair (fail), island (warn),
@@ -517,6 +531,8 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 1. Run both toolchains on the same three mods in both styles; diff structurally (titles,
    task items, dependency shape — ids will differ).
 2. Keep `verify_load.py` for one release as a cross-check; Go `verify` replaces it last.
+   Keep the testbed gate (`testbed_gate.py`) as the live check for generated books
+   (§1.7, §10) — Go has no server tier, and `verify`'s two GETs do not replace it.
 3. Move `SKILL.md` to the binary; leave the Python tree marked legacy until M9 passes on a
    real pack.
 
@@ -531,7 +547,8 @@ authored scenarios, transcript statistics. If a future spec needs one of these, 
 new spec field, not a ported code path.
 
 The ftb-universal-questbook toolchain as a product (module library, installer, wizards,
-webui, server testbed): it solves a different problem — shipping a drop-in quest library —
-and the testbed boots a real server, which breaks the offline-tests boundary. It is
-vendored under `references/` for study; the rules worth taking are folded into the gates
-with fixtures (§1.7), not ported as code.
+webui, server testbed): it solves a different problem — shipping a drop-in quest library.
+The testbed boots a real server, which breaks the offline-tests boundary, so it is not
+ported into the binary and never runs in the Go test matrix; the canonical skill adopted
+it as its optional live-check tier (`testbed_gate.py`, §1.7/§10), and the rules worth
+taking are folded into the gates with fixtures (§1.7), not ported as code.
