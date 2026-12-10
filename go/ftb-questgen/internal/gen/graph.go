@@ -76,9 +76,21 @@ func (g *generator) buildGraph() {
 		}
 	}
 
-	// FUQ depth: minimum over alternatives, in-stack ⇒ root.
+	// FUQ depth: minimum over alternatives, in-stack ⇒ root. Iterated in
+	// byte order: the in-stack rule makes a memoized depth depend on
+	// where the recursion enters a conversion cycle (storage pairs are
+	// pruned only AFTER depth, so their depths are computed through the
+	// cycle), and Go map order is random while the oracle's dict order is
+	// insertion = registry-byte order. Without the sort, two runs of a
+	// real pack pick different quest sets — found on the pack-b-oritech
+	// scan in M9, where a paint variant flipped between runs.
 	g.depth = map[string]int{}
+	items := make([]string, 0, len(g.craft))
 	for item := range g.craft {
+		items = append(items, item)
+	}
+	sort.Strings(items)
+	for _, item := range items {
 		g.depthOf(item, map[string]bool{})
 	}
 
@@ -118,7 +130,7 @@ func (g *generator) buildGraph() {
 	// (nondeterministic); sorting the iteration pins the outcome: of a
 	// storage pair, the byte-order-first item loses its edge and the
 	// later one keeps depending on it.
-	items := make([]string, 0, len(g.graphDeps))
+	items = items[:0]
 	for item := range g.graphDeps {
 		items = append(items, item)
 	}

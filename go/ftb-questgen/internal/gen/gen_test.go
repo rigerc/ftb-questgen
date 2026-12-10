@@ -283,6 +283,43 @@ func TestGenerateReciprocalPruned(t *testing.T) {
 	}
 }
 
+// TestStoragePairDepthPinnedByteOrder: the in-stack rule makes a
+// storage pair's memoized depths depend on which member the recursion
+// enters first — Go map order is random, the oracle's dict order is
+// insertion (registry-byte) order. buildGraph therefore iterates the
+// depth pass in byte order, and this test pins the outcome: the
+// byte-order-first item ("nugget" < "plate") is computed first and ends
+// up DEEPER (its depth is derived through the cycle), the later one
+// shallower. Without the ordered pass two runs of a real pack pick
+// different quest sets (found on the pack-b-oritech scan, M9 — a paint
+// variant flipped between generate runs).
+func TestStoragePairDepthPinnedByteOrder(t *testing.T) {
+	content := &pack.Content{
+		Items: []string{"pairmod:plate", "pairmod:nugget"},
+		Names: map[string]string{"pairmod:plate": "Plate", "pairmod:nugget": "Nugget"},
+		Recipes: []pack.Recipe{
+			{Jar: "pairmod-1.jar", File: "data/pairmod/recipes/plate.json",
+				Namespace: "pairmod", Type: "minecraft:crafting_shaped",
+				Result: "pairmod:plate", Ingredients: []string{"pairmod:nugget"}},
+			{Jar: "pairmod-1.jar", File: "data/pairmod/recipes/nugget.json",
+				Namespace: "pairmod", Type: "minecraft:crafting_shapeless",
+				Result: "pairmod:nugget", Ingredients: []string{"pairmod:plate"}},
+		},
+	}
+	g := &generator{content: content, opts: Options{Mod: "pairmod"},
+		warnings: map[string]bool{}, warnOrder: []string{}}
+	g.buildGraph()
+	if got := g.depth["pairmod:nugget"]; got != 2 {
+		t.Errorf("depth(nugget) = %d, want 2 (byte-order-first: computed through the cycle)", got)
+	}
+	if got := g.depth["pairmod:plate"]; got != 1 {
+		t.Errorf("depth(plate) = %d, want 1 (computed second, with the pair already rooted)", got)
+	}
+	if _, err := Generate(content, Options{Mod: "pairmod"}); err != nil {
+		t.Errorf("the pinned depths must not break generation: %v", err)
+	}
+}
+
 // TestGenerateUnknownMod: a mod with no recipes is an error (the
 // oracle's behavior), never an empty chapter.
 func TestGenerateUnknownMod(t *testing.T) {
