@@ -1,0 +1,35 @@
+{
+	default_hide_dependency_lines: false
+	filename: "orphan"
+	id: "3A00000000000021"
+	quests: [
+		{
+			id: "3A00000000000022"
+			tasks: [{
+					id: "3A00000000000023"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["3A00000000000022"]
+			id: "3A00000000000024"
+			tasks: [{
+					id: "3A00000000000025"
+					type: "checkmark"
+				}]
+			x: 1.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000026"
+			tasks: [{
+					id: "3A00000000000027"
+					type: "checkmark"
+				}]
+			x: 5.0d
+			y: 0.0d
+		}
+	]
+}

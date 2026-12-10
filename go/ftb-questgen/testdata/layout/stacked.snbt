@@ -1,0 +1,33 @@
+{
+	default_hide_dependency_lines: false
+	filename: "stacked"
+	id: "3A00000000000011"
+	images: [
+		{
+			id: "3A00000000000016"
+			image: "autoquestgen:textures/panel.png"
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+	quests: [
+		{
+			id: "3A00000000000012"
+			tasks: [{
+					id: "3A00000000000013"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			id: "3A00000000000014"
+			tasks: [{
+					id: "3A00000000000015"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+}
