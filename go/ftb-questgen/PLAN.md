@@ -7,6 +7,9 @@ A single static binary that generates one mod's questline as a **donor book**, m
 into an existing FTB Quests book, and gates the result offline — with no Python, Node, JDK,
 shell, or launcher on the path.
 
+This is the **Phase 1 foundation plan** (M0–M9). [QUESTLINE-PLAN.md](QUESTLINE-PLAN.md)
+extends the same module with the whole-modpack questline-agent milestones (M10–M16).
+
 ## 0. Why, and what this is not
 
 The Python toolchain does the job, but it is 4.1k lines of glue plus a 26k-line vendored
@@ -14,9 +17,25 @@ generator, and the generator's own build path executes ~35 % of it (measured: 19
 functions, 8,352/23,848 lines). Porting that 35 % keeps the complexity and loses upstream
 fixes. So:
 
-> **This is a clean-room generator plus the book-side tools.** It does not port
-> AutoQuestGen's heuristics. AutoQuestGen stays useful as an optional *draft* source:
-> generate once with upstream, export the chapter as a spec, edit the spec.
+> **This is a clean-room rewrite of the toolchain, not of the capability.** AutoQuestGen's
+> *code* is not ported and the binary never runs it — but generating quests for mods is a
+> core feature, synthesized from the pack scan (`internal/gen`, M7). AAG's behavior, goal
+> heuristics, and measured facts are the reference the generator is built from (§1, §0
+> reference policy). AutoQuestGen itself stays an optional external draft source, never a
+> dependency.
+
+**Reference policy.** The `skill/` scripts and AutoQuestGen are **read as reference, never
+ported as code and never depended on at runtime or build time** — the binary must compile,
+test and run with neither present. What they are for:
+
+- *Behavior and semantics.* The scripts' findings, fixtures, and decisions (restamp
+  stability, donor prep, placeholder resolution, balance flags) define expected behavior;
+  the parity acceptance in M2/M3/M8 is measured against them.
+- *Fixtures.* `skill/scripts/tests/fixtures/` and the pack-b defect books migrate into
+  `testdata/`; the scripts' selftest tiers map to Go test files.
+- *Pitfalls, not patterns.* Regex SNBT parsing, `pgrep` client detection, shell/venv
+  orchestration are what went wrong in Python — each has a named replacement in §4/§6.
+  Copy the intent, never the implementation.
 
 Measured facts this plan is built on (from the `pack-b` runs, the Python skill, and the
 pinned FTB Quests source below):
@@ -42,8 +61,12 @@ earlier prose, and the upstream source settles the remaining questions.
 | `skills/questgen/references/snbt-format.md` | current skill | SNBT grammar, id format, item-object shapes, localization file layout |
 | `skills/questgen/references/tasks-and-rewards.md` | current skill | 11 task types, 12 reward types, required fields per type |
 | `skills/questgen/references/styling.md` | current skill | shapes, sizes, themes, color/icon modifiers |
+| `skill/scripts/*.py` | working tool (see §0 reference policy) | behavioral reference and parity oracle: lint findings (R1–R19), layout thresholds, merge/restamp semantics, balance flags, fixtures |
+| AutoQuestGen (`work/AutoQuestGen`) | commit `e03fc55639ab8bdeaf7ba9ec936fd2b5a5f8bce6` (per `skill/scripts/bootstrap.sh`) | draft-source reference only; its heuristics and its build path are explicitly not ported (§0) |
 | `FTBTeam/FTB-Quests` | tag **`v2101.1.40`** (1.21.1) | `BaseQuestFile`, `QuestObjectBase`, `Chapter`, `Quest`, `Task`, `Reward`, `TranslationKey` |
 | `FTBTeam/FTB-Quests` | tag **`v2001.4.22`** (1.20.1) | same, for the inline-text generation |
+| `references/ftb-universal-questbook/tools/` | vendored study copy (MIT, gitignored) | independent corroboration and rule candidates: computed ids (`qid.py`), canonical SNBT writer (`snbt.py`), library linter (`validate.py`), server testbed (`testbed.py`) |
+| `references/qbedit/` | vendored study copy (MIT, gitignored) | **Go-native** SNBT parser/encoder (`snbt/`, PEG-generated) and book model (`internal/app/quests.go`): closest existing implementation of M1/`internal/book`; its encoder's normalization is the documented anti-pattern (§1.8) |
 
 **Do not use `main`.** It is the MC 26.1 line (mod version 10) and has moved on from the
 format we write; it is useful only to see where the format is going.
@@ -74,13 +97,59 @@ What the pinned source settles, and what it corrected in the earlier plan:
    instead — explicit beats silent rename.
 6. **`parseCodeString` accepts `-` and a `#`-prefixed id** as "no id". The parser must
    tolerate both forms on read and never emit them.
+7. **Candidate facts from the vendored ftb-universal-questbook tools.** Observed on their
+   server, not yet settled against our pins — check each against `v2101.1.40` /
+   `v2001.4.22` before relying on it:
+   - **Unknown item ids load "successfully".** FTB substitutes a placeholder (barrier
+     block) and carries on; the error is logged by `minecraft/ItemStack`
+     (`Tried to load invalid item: '…'`), not by FTB Quests, so the book still reports a
+     happy quest count. Consequence: `verify`'s two GETs cannot catch a typo'd item — the
+     offline defense is checking *book* item refs against the `internal/pack` scan (M7),
+     not just spec items. (`testbed.py` docs; their `validate.py` checks refs against
+     scraped manifests for the same reason.)
+   - **Display text goes through FTB Library's text parser at render time.** `&` followed
+     by whitespace or an unknown code errors in-game ("Invalid formatting! You must escape
+     whitespace after & with \&") and `{` opens a substitution; nothing fails at load and
+     nothing appears in the log. Our R17 only flags `&` before an alphanumeric, so
+     `"Mining & Caving"` passes it today. Candidate rules: extend R17 (or add R17b) for
+     unescaped `&` and `{` in display fields.
+   - **`stage` tasks become uncompletable.** FTB accepts the type and silently rewrites it
+     to `type: "custom"`. R14 should reject it outright, like their `validate.py` does.
+   - **Writer policy differs, deliberately.** Their `snbt.py` canonicalizes on write
+     (keys sorted, primitives inline ≤ 96 chars, `{ }`/`[ ]` with the inner space) because
+     FTB re-serializes alphabetically on in-game edit. Good reference for the Num
+     round-trip details; **not** our write policy — our re-emit must be byte-identical
+     before any edit (M1).
+8. **Candidate facts from the vendored qbedit Go implementation.** Same status as §1.7:
+   settle against the pins before relying:
+   - **Text shapes (inline style):** quest `subtitle` is always a plain string, never a
+     multi; chapter `subtitle` is a list; `description` may be a string or a list and is
+     written back as a list. (qbedit's `NewQuest`/`Sync` special-case exactly this.)
+   - **Title fallback precedent:** a quest without a title displays as its first task's
+     item id (`GetTitle`). Corroborates §8's templated-titles generation and is a fair
+     display fallback for the emitter/lint's unnamed-quest handling.
+   - **`order_index` semantics:** ungrouped chapters and groups interleave by
+     `order_index` (`buildTopItems`); group members sort by `order_index`. Reference for
+     `internal/merge`'s order bumping and the emitter's canonical ordering.
+   - **What an encoder without suffix round-trip loses:** qbedit's encoder sorts keys,
+     writes compounds inline (`{ a: 1 }`), and drops `L`/`d`/`f` suffixes on write
+     (`128L` → bare `128`) — a value-preserving but not byte-preserving, not
+     type-preserving round-trip. Fine for an editor that rewrites whole files; exactly the
+     failure modes M1's acceptance (byte-identical re-emit, unquoted longs survive,
+     unknown fields in order) exists to prevent. Its `snbt.peg` grammar and
+     `snbt/test_rt*.snbt` fixtures are M1 study material and future `testdata/` entries.
 
 ## 2. Goals
 
 - **Native output for the target style.** 1.21-style books get lang keys from the start;
   1.20-style books stay inline. No upconverter step in either direction.
-- **Spec-driven content.** A reviewable JSON (later YAML) file per mod: stages → quests →
-  tasks/rewards/deps. Prose is authored by a human or an LLM; the binary does not invent it.
+- **Generation is core.** The binary synthesizes quest content for mods from the pack scan:
+  recipe/item/tag data becomes a draft spec — progression DAG, tasks, rewards, dependencies.
+  AutoQuestGen's *approach* is a reference (§0 policy); its code is not ported and not run.
+- **Specs are the reviewable artifact.** `generate` emits a spec per mod, not a book; a
+  human reviews and edits it before anything touches a live book. Structural text (titles,
+  subtitles) is templated from item names; flavor prose is emitted as placeholder tokens
+  that the lint flags (WARN) until authored by a human or an LLM.
 - **Deterministic.** Same spec + same pack + same seed ⇒ byte-identical book. No map-order
   output, no time-dependent content, no unseeded ids.
 - **Portable.** One binary per GOOS, no shell-outs, no launcher assumptions, no POSIX-only
@@ -92,7 +161,8 @@ What the pinned source settles, and what it corrected in the earlier plan:
 
 - GUI, artwork library, shop chapter, campaign arc, authored scenarios, decor.
 - Transcript harvesting or the curated `moddb/` signals.
-- Automatic progression for mods without a spec (M8 is opt-in and advisory; gaps fail loudly).
+- Generating flavor prose. The generator emits placeholder tokens for description text;
+  it never invents prose.
 - In-game automation (world creation, camera, screenshots). `verify` is two HTTP GETs.
 - Editing a book while the game holds it: the tool refuses and says so.
 - Generating themes. Themes are consumed (validated), not invented.
@@ -134,6 +204,7 @@ internal/ids/            63-bit id minting, safe repair, deterministic restamp
 internal/schema/         task/reward type registry + required fields, shape names
 internal/spec/           spec schema, decode, validation, item-id resolution
 internal/pack/           jar scanning: items, recipes, tags, nested jars
+internal/gen/            generation: recipe/item graph -> draft spec per mod
 internal/layout/         DAG → coordinates; geometry checks (overlap/orphan/bounds)
 internal/gates/          lint rules R1–R19; findings type shared with layout
 internal/balance/        reward review (counts, crate naming, value spread)
@@ -205,9 +276,14 @@ type ID uint64                                          // never built without P
 9. **Backups outside the book**, UTC timestamped, numeric suffix on collision; `data.snbt`
    is never written by `merge`.
 10. **Verify is two GETs**, joined on `filename`; report missing / re-id'd / blank title /
-    group fallback / quest-count / extra.
+    group fallback / quest-count / extra. Verify cannot see typo'd item ids (§1.7: FTB
+    substitutes barrier blocks and the load stays happy) — that is the `pack`-backed item
+    check's job, not verify's.
 11. **Style adapters, not forks.** `internal/style` exposes detection plus per-style text
     encoding; the model is style-neutral. A later format is an adapter.
+12. **Generation emits specs, never books.** `generate` → spec → human review → `build` →
+    book. There is no path from the pack scan to a mergeable file that does not go through
+    a reviewed spec.
 
 ## 7. Milestones
 
@@ -219,14 +295,58 @@ type ID uint64                                          // never built without P
 | **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
 | **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; output lints and lays out clean; both style fixtures load |
 | **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers |
-| **M6** | `internal/gates` R14–R19 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19); `--strict` promotes the warn rules |
-| **M7** | `internal/pack` | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` fails on an item the pack lacks |
-| **M8** | `internal/balance` (§8), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §8 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
-| **M9** | parity + cutover | build/merge/verify/balance pass on 3 mods in both styles; SKILL.md points at the binary; Python tree marked legacy |
+| **M6** | `internal/gates` R14–R19 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19); `--strict` promotes the warn rules; the §1.7 rules (unescaped `&`/`{`, `stage` tasks) land here once the pins settle them |
+| **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` fails on an item the pack lacks; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
+| **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
+| **M9** | parity + cutover | generate/build/merge/verify/balance pass on 3 mods in both styles; generated specs for a mod produce byte-identical books across reruns and OSes; SKILL.md points at the binary; Python tree marked legacy |
 
 Each milestone is shippable on its own and leaves `go test ./...` green on the CI matrix.
 
-## 8. Rewards balance (report-only)
+## 8. Generation (M7)
+
+`ftb-questgen generate --pack <mods> --mod <modid> [--out spec/] [--density N]
+[--max-depth D] [--seed S]`
+
+Generation is a **pack-scan → spec** compiler, and a spec is always its output — never a
+book. A human reviews the spec before `build` touches anything mergeable. Everything here
+is deterministic: same pack + flags + seed ⇒ byte-identical spec (recipe iteration in
+registry-name byte order; the seed feeds id minting only, exactly like `build`).
+
+**The recipe graph.** `internal/pack` already scans items, recipes and tags. On top of
+that:
+
+1. Every craftable item is a node; a recipe adds edges from its ingredients.
+2. Uncraftable prerequisites (ores, gems, mob drops) become their own quests.
+3. An item's quest depends on the quests for everything it cannot itself craft — chains
+   (ore → ingot → plate → machine) come out of the graph, not of heuristics.
+4. Ubiquitous intermediates (glass, paper, redstone, sticks) are deduplicated into
+   chapter-level prerequisite quests instead of per-item chains.
+5. Cross-mod links are first-class: a machine requiring iron ingots depends on the iron
+   quest rather than duplicating one. A cycle in the graph is a hard generation error.
+
+**Tasks and rewards.** Task type follows the recipe: crafting → `item` of the result;
+tag-scoped recipes → an `item` task with the tag's alternatives; smelting/cooking chains →
+observation or item of the intermediate. Rewards come from the §9 balance curve (xp by
+chapter index, plain item rewards); reward *tables* are never generated — they are
+authored content and are reused from the target book when the merge happens.
+
+**Prose.** Titles and subtitles are templated from item display names. Description lines
+are emitted as `TODO:<key>` placeholder tokens. `spec check` reports them as warnings and
+lint rule R20 (new) flags any `TODO:` token that reaches a book, so a placeholder can
+never slip through merge unflagged.
+
+**Density and shape.** `--density` caps quests per chapter; `--max-depth` caps
+prerequisite chain length; the layout oracle (§5, `internal/layout`) places and checks the
+generated tree, so generated output must lay out clean or the command fails.
+
+**Not generated:** artwork, shops, themes, reward tables, prose, campaign arcs.
+
+**M7 acceptance adds:** draft specs generate for 3 content mods of the real pack; each
+passes `spec check` (prose warnings only) and builds into a book with zero hard
+lint/layout findings; regeneration is byte-identical; a fixture jar with known recipes
+produces a golden spec.
+
+## 9. Rewards balance (report-only)
 
 Balance is a *distribution* property, not a verdict. The Python tool got this right: it
 computes numbers offline and prints `FLAG` hints, and never fails a book. Go keeps that
@@ -271,7 +391,7 @@ a human decides if that is intended.
 `P(nothing) = 0.75` (flags), one quest with no reward (counted, not flagged), and a clean
 book that must report zero flags; plus a golden metrics JSON so drift is visible.
 
-## 9. Testing strategy
+## 10. Testing strategy
 
 - **Round-trip oracle (M1).** Real books are the spec for the writer: parse → re-emit →
   `bytes.Equal`. Goldens committed with `testdata/.gitattributes` `*.snbt -text`.
@@ -291,8 +411,11 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 - **Portability fixtures.** CRLF, LF, mixed, a case-only filename difference, a path with
   spaces — asserted on the matrix.
 - **Property tests.** SNBT parse/write idempotence; spec validation idempotence.
+- **Generation determinism (M7).** Fixture jar with known recipes: golden spec, byte-identical
+  regenerations across reruns and OSes; a crafted-cycle fixture must fail generation with a
+  hard error naming the cycle; `TODO:` prose tokens flagged by `spec check` and R20.
 
-## 10. Risks
+## 11. Risks
 
 | risk | mitigation |
 |---|---|
@@ -301,9 +424,10 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 | The format moves (MC 26.1 `main`) | pinned tags per target; adapters; `version` is read, not assumed |
 | Windows path/line-ending surprises | `fsutil` owns every write; matrix CI from M0 |
 | Layout quality is subjective | geometry gate is the contract; prose and icons are authored |
-| Spec authoring is the real cost | ship a 20-quest example; `spec check` explains every failure; M9 can ingest an AutoQuestGen draft |
+| Generated progression is wrong for a mod | the spec is reviewed before build; `balance` flags curve drift; `--density`/`--max-depth` shape the DAG; a bad generation is a spec fix, not a book fix |
+| Spec authoring is the real cost | `generate` produces the draft spec (§8); ship a 20-quest example; `spec check` explains every failure; M9 can also ingest an AutoQuestGen draft |
 
-## 11. Cutover
+## 12. Cutover
 
 1. Run both toolchains on the same three mods in both styles; diff structurally (titles,
    task items, dependency shape — ids will differ).
@@ -311,8 +435,18 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 3. Move `SKILL.md` to the binary; leave the Python tree marked legacy until M9 passes on a
    real pack.
 
-## 12. Deliberately not ported
+## 13. Deliberately not ported
+
+Line-for-line ports of `skill/scripts/` internals (regex SNBT parsing, `pgrep` client
+detection, shell/venv orchestration) — they are reference behavior under the §0 policy;
+each has a named replacement in §4/§6.
 
 GUI, prompt builders, scene editor, art browser, decor assets (102 MB), shop, campaign arc,
 authored scenarios, transcript statistics. If a future spec needs one of these, it becomes a
 new spec field, not a ported code path.
+
+The ftb-universal-questbook toolchain as a product (module library, installer, wizards,
+webui, server testbed): it solves a different problem — shipping a drop-in quest library —
+and the testbed boots a real server, which breaks the offline-tests boundary. It is
+vendored under `references/` for study; the rules worth taking are folded into the gates
+with fixtures (§1.7), not ported as code.
