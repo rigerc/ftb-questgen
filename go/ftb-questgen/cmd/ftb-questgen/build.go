@@ -47,7 +47,7 @@ in drafts and reported as R9 warnings.
 	}
 	if *specPath == "" || *outDir == "" {
 		fs.Usage()
-		os.Exit(2)
+		exitf(2, "flag misuse (see usage)")
 	}
 
 	// --- module ---------------------------------------------------------
@@ -138,7 +138,15 @@ func looksLikeBook(dir string) bool {
 	return false
 }
 
+// exitHook is the indirection tests use to intercept process exits
+// (CI forbids subprocesses). Production behavior is identical: the
+// message goes to stderr, then the process exits.
+var exitHook func(code int)
+
 func exitf(code int, format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "ftb-questgen "+format+"\n", args...)
+	if exitHook != nil {
+		exitHook(code)
+	}
 	os.Exit(code)
 }

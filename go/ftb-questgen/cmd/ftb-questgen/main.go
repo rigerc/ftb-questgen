@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"strings"
 )
 
 // version is overridden at build time:
@@ -26,11 +25,16 @@ Usage:
 Commands:
   version                     print the build version
   doctor                      report environment and spec/toolchain probes
-  spec check <spec.json>      validate a quest spec against a pack's mods
+  spec check <spec.json>      validate a quest spec against the schema and
+                              the pack's items [--items items.json] [--mods DIR]
+  generate   --pack <mods>    draft a quest spec from a mod's recipe graph
+             --mod <modid>    [--out spec/] [--density N] [--max-depth D]
+                              [--module 0x70] [--reward lean|standard|generous]
   build      --spec <file>    emit a donor book (chapters/, lang/, groups)
              --out <dir>      [--format auto|1.21|1.20] [--module 0x70]
-  scan       <mods-dir>       index items, recipes and tags from mod jars
-  lint       <book-dir>       offline SNBT rules (R1-R13)
+  scan       [--mods <dir>]   index items, recipes and tags from mod jars
+  pack manifest build <mods>  build the pack's item-id manifest (-o items.json)
+  lint       <book-dir>       offline SNBT rules (R1-R20)
   layout     <book-dir>       offline geometry gate (overlap/orphan/bounds)
   merge      <book> <donor>   add one chapter to an existing book
   verify     <mc-dir>         compare the on-disk book with the loaded one
@@ -41,7 +45,7 @@ Run "ftb-questgen <command> -h" for the flags of one command.
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprint(os.Stderr, usage)
-		os.Exit(2)
+		exitf(2, "flag misuse (see usage)")
 	}
 	cmd := os.Args[1]
 	args := os.Args[2:]
@@ -55,15 +59,24 @@ func main() {
 		doctor()
 	case "build":
 		buildCmd(args)
-	case "spec", "scan", "lint", "layout", "merge", "verify":
-		sub := ""
-		if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-			sub = args[0]
+	case "pack":
+		packCmd(args)
+	case "generate":
+		generateCmd(args)
+	case "scan":
+		scanCmd(args)
+	case "spec":
+		// "spec check <spec>" — the subcommand word is not a flag or a
+		// positional of specCheckCmd.
+		if len(args) > 0 && args[0] == "check" {
+			args = args[1:]
 		}
-		notImplemented(cmd + map[string]string{"spec": " " + sub}[cmd])
+		specCheckCmd(args)
+	case "lint", "layout", "merge", "verify":
+		notImplemented(cmd)
 	default:
 		fmt.Fprintf(os.Stderr, "ftb-questgen: unknown command %q\n\n%s", cmd, usage)
-		os.Exit(2)
+		exitf(2, "flag misuse (see usage)")
 	}
 }
 
@@ -104,5 +117,5 @@ func env(names ...string) string {
 
 func notImplemented(name string) {
 	fmt.Fprintf(os.Stderr, "ftb-questgen %s: not implemented yet (see PLAN.md)\n", name)
-	os.Exit(2)
+	exitf(2, "flag misuse (see usage)")
 }
