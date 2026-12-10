@@ -31,15 +31,19 @@ Commands:
              --mod <modid>    [--out spec/] [--density N] [--max-depth D]
                               [--module 0x70] [--reward lean|standard|generous]
   build      --spec <file>    emit a donor book (chapters/, lang/, groups)
-             --out <dir>      [--format auto|1.21|1.20] [--module 0x70]
+             --out <dir>      [--target ftb|questlog] [--format auto|1.21|1.20]
+                              [--module 0x70]; questlog emits a staging tree
   scan       [--mods <dir>]   index items, recipes and tags from mod jars
   pack manifest build <mods>  build the pack's item-id manifest (-o items.json)
-  lint       <book-dir>       offline SNBT rules (R1-R20) [--strict] [--json]
-  layout     <book-dir>       offline geometry gate (overlap/orphan/bounds) [--json]
-  merge      <book> <donor>   merge donor chapters into a copy of <book>
+  lint       <book-dir>       offline rules (R1-R20) [--target ftb|questlog]
+                              [--strict] [--json]; questlog: [--items]
+                              [--questlog-loose] [--allow-at-e], exit 3 on a
+                              quest_complete cycle
+  layout     <book-dir>       offline geometry gate, FTB only (overlap/orphan/bounds) [--json]
+  merge      <book> <donor>   FTB only: merge donor chapters into a copy of <book>
               --out <dir>      [--chapter NAME] [--title REGEX] [--seed TEXT]
-  balance    <book-dir>       reward-balance report (report-only; --policy, --strict, --json)
-  verify     <book-dir>       disk vs loaded book, joined on filename [--payload, --json]
+  balance    <book-dir>       FTB only: reward-balance report (report-only; --policy, --strict, --json)
+  verify     <book-dir>       FTB only: disk vs loaded book, joined on filename [--payload, --json]
 
 Run "ftb-questgen <command> -h" for the flags of one command.
 `

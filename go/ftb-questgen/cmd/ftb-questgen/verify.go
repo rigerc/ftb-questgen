@@ -55,6 +55,7 @@ a recorded GET /quests body instead of a live bridge.
 		exitf(2, "flag misuse")
 	}
 	bookDir := positional[0]
+	ftbOnlyDir("verify", bookDir)
 
 	b, err := book.Load(bookDir)
 	if err != nil {

@@ -64,6 +64,8 @@ to --out, UTC-timestamped.
 		exitf(2, "flag misuse")
 	}
 	bookDir, donorDir := positional[0], positional[1]
+	ftbOnlyDir("merge", bookDir)
+	ftbOnlyDir("merge", donorDir)
 
 	var onlyList []string
 	if *only != "" {

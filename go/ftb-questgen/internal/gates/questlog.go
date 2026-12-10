@@ -1184,6 +1184,7 @@ func (st *qlState) lintDuplicates() {
 			continue
 		}
 		chapter := chapterOf(f)
+		_, hasSortOrder := qlIntField(f.doc, "sort_order")
 		if n, ok := qlIntField(f.doc, "sort_order"); ok {
 			k := chapter + "\x00" + strconv.FormatInt(n, 10)
 			if first, ok := orderSeen[k]; ok {
@@ -1191,6 +1192,14 @@ func (st *qlState) lintDuplicates() {
 					Message: fmt.Sprintf("sort_order %d collides with %q in chapter %q", n, first.rel, chapter)})
 			} else {
 				orderSeen[k] = f
+			}
+		}
+		// The deprecated alias (QUESTLOG-PLAN §3; DefinitionUtil still honours
+		// it beside sort_order): emit sort_order, the canonical field.
+		if !hasSortOrder {
+			if _, ok := qlIntField(f.doc, "order"); ok {
+				st.add(Finding{Rule: QL8, Severity: Warn, File: f.rel,
+					Message: "deprecated order alias with no sort_order (the loader still honours it; emit sort_order)"})
 			}
 		}
 		if title, ok := qlStringField(f.doc, "title"); ok && title != "" {

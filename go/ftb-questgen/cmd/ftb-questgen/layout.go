@@ -45,6 +45,7 @@ line-under-node rules (L9/L10, warn). Exit 1 when a hard finding blocks.
 		fs.Usage()
 		exitf(2, "flag misuse")
 	}
+	ftbOnlyDir("layout", positional[0])
 
 	findings, err := layout.CheckDir(positional[0])
 	if err != nil {

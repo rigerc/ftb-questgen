@@ -149,6 +149,14 @@ func TestQuestlogGateFixtures(t *testing.T) {
 			},
 		},
 		{
+			name:  "QL8 deprecated order alias without sort_order",
+			dir:   "ql8-order",
+			items: tdQuestlogItems,
+			want: []string{
+				`QL8|WARN|quests/core/legacy.json|deprecated order alias with no sort_order (the loader still honours it; emit sort_order)`,
+			},
+		},
+		{
 			name:  "QL9 TODO residue",
 			dir:   "ql9-todo",
 			items: tdQuestlogItems,

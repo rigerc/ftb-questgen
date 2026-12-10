@@ -67,6 +67,7 @@ errors; exit is 0 whenever a report was produced.
 	if *strict {
 		policy.Strict = true
 	}
+	ftbOnlyDir("balance", positional[0])
 
 	b, err := book.Load(positional[0])
 	if err != nil {

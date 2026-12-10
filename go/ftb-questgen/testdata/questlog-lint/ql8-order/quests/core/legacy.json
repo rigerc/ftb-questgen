@@ -1,0 +1,10 @@
+{
+  "title": "Legacy Order",
+  "chapter": "questlog:core",
+  "order": 3,
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

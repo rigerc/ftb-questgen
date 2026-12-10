@@ -19,6 +19,7 @@ import (
 
 	"ftb-questgen/internal/emit"
 	"ftb-questgen/internal/qid"
+	"ftb-questgen/internal/schema"
 	"ftb-questgen/internal/spec"
 	"ftb-questgen/internal/style"
 )
@@ -26,20 +27,29 @@ import (
 func buildCmd(args []string) {
 	fs := flag.NewFlagSet("build", flag.ExitOnError)
 	fs.Usage = func() {
-		fmt.Fprint(fs.Output(), `build — emit a donor book from a quest spec
+		fmt.Fprint(fs.Output(), `build — emit a donor book (FTB) or a Questlog staging tree from a quest spec
 
 Usage:
-  ftb-questgen build --spec <spec.json> --out <book_dir> [--format auto|1.21|1.20] [--module 0x70]
+  ftb-questgen build --spec <spec.json> --out <dir>
+                     [--target ftb|questlog] [--format auto|1.21|1.20] [--module 0x70]
 
-The spec is validated first (unknown keys are errors); the built book is
-linted (R1–R13) and geometry-checked (L1–L10) before the command exits —
-a hard finding fails the build. Draft TODO:<key> prose tokens are expected
-in drafts and reported as R9 warnings.
+The spec's own target marker wins; --target is the default for a spec that
+omits it and a guard that an explicit marker agrees (one target per spec).
+FTB target: the spec is validated first (unknown keys are errors); the
+built book is linted (R1–R13) and geometry-checked (L1–L10) before the
+command exits — a hard finding fails the build. Draft TODO:<key> prose
+tokens are expected in drafts and reported as R9 warnings.
+Questlog target: the output is a staging tree (chapters/**.json +
+quests/**.json) the game loads from config/questlog/; --format and
+--module are FTB concepts and are refused. Copy the tree into an
+instance's config/questlog/ yourself — this tool never touches a live
+instance — and validate it with lint --target questlog.
 `)
 		fs.PrintDefaults()
 	}
 	specPath := fs.String("spec", "", "quest spec (JSON, required)")
-	outDir := fs.String("out", "", "donor book directory to write (required; must be new or empty)")
+	outDir := fs.String("out", "", "output directory to write (required; must be new or empty)")
+	targetFlag := fs.String("target", string(schema.TargetFTB), "spec target: ftb (donor book) or questlog (staging tree; an explicit spec target must agree)")
 	format := fs.String("format", "auto", "book text style: auto, 1.21 (lang-style), 1.20 (inline-style)")
 	moduleFlag := fs.String("module", "0x70", "qid module number (0x70–0x7F are reserved for generated content)")
 	if err := fs.Parse(args); err != nil {
@@ -50,14 +60,33 @@ in drafts and reported as R9 warnings.
 		exitf(2, "flag misuse (see usage)")
 	}
 
-	// --- module ---------------------------------------------------------
-	module := spec.DefaultModule
-	moduleExplicit := false
+	// --- target ------------------------------------------------------------
+	var target schema.Target
+	switch *targetFlag {
+	case string(schema.TargetFTB):
+		target = schema.TargetFTB
+	case string(schema.TargetQuestlog):
+		target = schema.TargetQuestlog
+	default:
+		exitf(2, "build: --target %q is not \"ftb\" or \"questlog\"", *targetFlag)
+	}
+	targetSet := false
+	formatSet := false
+	moduleSet := false
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "module" {
-			moduleExplicit = true
+		switch f.Name {
+		case "target":
+			targetSet = true
+		case "format":
+			formatSet = true
+		case "module":
+			moduleSet = true
 		}
 	})
+
+	// --- module (FTB target only) -----------------------------------------
+	module := spec.DefaultModule
+	moduleExplicit := moduleSet
 	if moduleExplicit {
 		m, err := qid.ParseModule(*moduleFlag)
 		if err != nil {
@@ -71,7 +100,15 @@ in drafts and reported as R9 warnings.
 	if err != nil {
 		exitf(1, "build: read spec: %v", err)
 	}
-	sp, err := spec.Decode(data)
+	// Same decode semantics as spec check --target (QL2): an explicit spec
+	// marker must agree with the requested target, an omitted marker takes
+	// the flag; with no flag, the marker dispatches on its own.
+	var sp *spec.Spec
+	if targetSet {
+		sp, err = spec.DecodeAs(data, target)
+	} else {
+		sp, err = spec.Decode(data)
+	}
 	if err != nil {
 		exitf(1, "build: %s: %v", filepath.Base(*specPath), err)
 	}
@@ -82,6 +119,29 @@ in drafts and reported as R9 warnings.
 		}
 		exitf(1, "build: spec is not valid:\n%s", strings.Join(lines, "\n"))
 	}
+
+	// --- dispatch ---------------------------------------------------------
+	if sp.Target == schema.TargetQuestlog {
+		// --format and --module are FTB emission concepts with no Questlog
+		// meaning (QUESTLOG-PLAN §4); refusing them beats silently ignoring.
+		if formatSet || moduleSet {
+			exitf(2, "build: --format/--module are FTB-only; a questlog build has neither (QUESTLOG-PLAN.md §4)")
+		}
+		res, err := emit.BuildQuestlog(sp, emit.QuestlogOptions{Dir: *outDir})
+		if err != nil {
+			exitf(1, "build: %v", err)
+		}
+		fmt.Printf("built %s: %d chapter(s), %d quest(s), %d file(s) (questlog staging tree; validate with: ftb-questgen lint --target questlog %s)\n",
+			res.Dir, res.Chapters, res.Quests, len(res.Files), res.Dir)
+		if len(res.Findings) > 0 {
+			fmt.Printf("%d warning(s):\n", len(res.Findings))
+			for _, f := range res.Findings {
+				fmt.Printf("  %s\n", f)
+			}
+		}
+		return
+	}
+
 	// The spec may name the module; the flag wins when it was given.
 	if !moduleExplicit && sp.ModuleSet {
 		module = sp.Module
