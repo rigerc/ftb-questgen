@@ -127,8 +127,11 @@ What the pinned source settles, and what it corrected in the earlier plan:
      nothing appears in the log. Our R17 only flags `&` before an alphanumeric, so
      `"Mining & Caving"` passes it today. Candidate rules: extend R17 (or add R17b) for
      unescaped `&` and `{` in display fields.
-   - **`stage` tasks become uncompletable.** FTB accepts the type and silently rewrites it
-     to `type: "custom"`. R14 should reject it outright, like their `validate.py` does.
+   - **`stage` tasks become uncompletable — settled, not a candidate.** FTB accepts the
+     type and silently rewrites it to `type: "custom"`, verified against a real server
+     (FUQ's `validate.py`; the canonical skill ported it into `snbt_lint.py` as **R20**:
+     `stage` is HARD, `location` is WARN — it works but pins the quest to fixed
+     coordinates in one world). Go lands the same rule as R20 in M6.
    - **Writer policy differs, deliberately.** Their `snbt.py` canonicalizes on write
      (keys sorted, primitives inline ≤ 96 chars, `{ }`/`[ ]` with the inner space) because
      FTB re-serializes alphabetically on in-game edit. Good reference for the Num
@@ -220,7 +223,7 @@ internal/spec/           spec schema, decode, validation, item-id resolution
 internal/pack/           jar scanning: items, recipes, tags, nested jars
 internal/gen/            generation: recipe/item graph -> draft spec per mod
 internal/layout/         DAG → coordinates; geometry checks (overlap/orphan/bounds)
-internal/gates/          lint rules R1–R19; findings type shared with layout
+internal/gates/          lint rules R1–R20; findings type shared with layout
 internal/balance/        reward review (counts, crate naming, value spread)
 internal/emit/           book → SNBT + lang (canonical field order)
 internal/merge/          select chapter, restamp, prune, group reuse, order_index, backup
@@ -322,7 +325,7 @@ keeps them positive — and are built through the same type.
 | **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
 | **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; generated ids are computed qids on the §8 scheme (module from the spec, reserved block 0x70–0x7F); output lints and lays out clean; both style fixtures load |
 | **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path |
-| **M6** | `internal/gates` R14–R19 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19); `--strict` promotes the warn rules; the §1.7 rules (unescaped `&`/`{`, `stage` tasks) land here once the pins settle them |
+| **M6** | `internal/gates` R14–R20 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19), **R20 silent task types** (settled, server-verified: `stage` is HARD — FTB silently rewrites it to `type: "custom"` and the quest can never complete — `location` is WARN; ported from FUQ's `validate.py` via the canonical skill, §1.7); `--strict` promotes the warn rules; the TODO-prose flag rides R9 (templating residue), not a new number — R20 is taken; the unescaped `&`/`{` display rules stay candidates (§1.7) until pinned |
 | **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` fails on an item the pack lacks; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
 | **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
 | **M9** | parity + cutover | generate/build/merge/verify/balance pass on 3 mods in both styles; generated specs for a mod produce byte-identical books across reruns and OSes; SKILL.md points at the binary; Python tree marked legacy |
@@ -386,8 +389,9 @@ authored content and are reused from the target book when the merge happens.
 
 **Prose.** Titles and subtitles are templated from item display names. Description lines
 are emitted as `TODO:<key>` placeholder tokens. `spec check` reports them as warnings and
-lint rule R20 (new) flags any `TODO:` token that reaches a book, so a placeholder can
-never slip through merge unflagged.
+the gates flag any `TODO:` token that reaches a book as templating residue (R9 — R20 is
+taken by the silent-task-type rule, §1.7), so a placeholder can never slip through merge
+unflagged.
 
 **Density and shape.** `--density` caps quests per chapter; `--max-depth` caps
 prerequisite chain length; the layout oracle (§5, `internal/layout`) places and checks the
@@ -467,14 +471,15 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 - **Property tests.** SNBT parse/write idempotence; spec validation idempotence.
 - **Generation determinism (M7).** Fixture jar with known recipes: golden spec, byte-identical
   regenerations across reruns and OSes; a crafted-cycle fixture must fail generation with a
-  hard error naming the cycle; `TODO:` prose tokens flagged by `spec check` and R20.
+  hard error naming the cycle; `TODO:` prose tokens flagged by `spec check` and R9
+  (templating residue; R20 is the silent-task-type rule).
 
 ## 11. Risks
 
 | risk | mitigation |
 |---|---|
 | SNBT variants we have not seen | round-trip real books; preserve unknown fields; never normalise silently |
-| Gate scope creep (R14–R19, KubeJS) | gates are separate packages with their own fixtures; each can ship alone |
+| Gate scope creep (R14–R20, KubeJS) | gates are separate packages with their own fixtures; each can ship alone |
 | The format moves (MC 26.1 `main`) | pinned tags per target; adapters; `version` is read, not assumed |
 | Windows path/line-ending surprises | `fsutil` owns every write; matrix CI from M0 |
 | Layout quality is subjective | geometry gate is the contract; prose and icons are authored |
