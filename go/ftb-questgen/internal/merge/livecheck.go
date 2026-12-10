@@ -21,8 +21,9 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"path/filepath"
 	"time"
+
+	"ftb-questgen/internal/bridge"
 )
 
 // liveFreshWindow is how new a runtime.json may be before "the game is
@@ -68,21 +69,9 @@ func liveClient(bookDir string, now func() time.Time) (bool, string) {
 	return true, fmt.Sprintf("bridge port %d on 127.0.0.1 answers — the game re-saves the book on exit and would clobber the merge", cfg.Port)
 }
 
-// findRuntimeJSON walks up from the book dir looking for the bridge config,
-// at most four levels (the real layout is three: quests → ftbquests →
-// config → <minecraft>).
+// findRuntimeJSON delegates to internal/bridge (the shared discovery the
+// M5 agent recommended hoisting; M8's verify uses the same walk). The
+// behavior is unchanged: same path, same four-level walk.
 func findRuntimeJSON(bookDir string) string {
-	dir := filepath.Clean(bookDir)
-	for i := 0; i <= 4; i++ {
-		path := filepath.Join(dir, "config", "ftbquests-bridge", "runtime.json")
-		if fi, err := os.Stat(path); err == nil && !fi.IsDir() {
-			return path
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			break
-		}
-		dir = parent
-	}
-	return ""
+	return bridge.FindRuntimeJSON(bookDir)
 }
