@@ -1,0 +1,11 @@
+# Synthetic Prism .index entry with no update table and no x-prismlauncher
+# keys: the optional fields stay zero and the entry still loads.
+# Written for ftb-ques-qpz; all values are invented.
+name = "Cloth Config API"
+filename = "cloth-config-11.1.106-forge.jar"
+side = "both"
+
+[download]
+hash-format = "sha256"
+hash = "f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3b4a5f0e1"
+url = "https://cdn.modrinth.com/data/9s6osm5g/versions/11.1.106+forge/cloth-config-11.1.106-forge.jar"

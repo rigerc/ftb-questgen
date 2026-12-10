@@ -1,3 +1,5 @@
 # Golden books are byte-exact: a checkout must never convert their line endings.
 *.snbt -text
 *.snbt diff
+# modindex fixtures are parsed byte-for-byte too (hash values, murmur2 strings).
+testdata/modindex/** -text

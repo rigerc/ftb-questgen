@@ -1,0 +1,16 @@
+# Synthetic packwiz pack root, written for ftb-ques-qpz (offline fixture).
+# The reader (internal/modindex) does not consume pack.toml; it is here to make
+# the fixture a realistic pack root. All values are invented.
+name = "Fixture Pack"
+author = "ftb-questgen"
+version = "1.0.0"
+pack-format = "packwiz:1.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[versions]
+forge = "47.2.0"
+minecraft = "1.20.1"
