@@ -33,8 +33,9 @@ test and run with neither present. What they are for:
 - *Behavior and semantics.* The scripts' findings, fixtures, and decisions (restamp
   stability, donor prep, placeholder resolution, balance flags) define expected behavior;
   the parity acceptance in M2/M3/M8 is measured against them.
-- *Fixtures.* `skill/scripts/tests/fixtures/` and the pack-b defect books migrate into
-  `testdata/`; the scripts' selftest tiers map to Go test files.
+- *Fixtures.* `skill/scripts/tests/fixtures/` and the pack-b defect books migrated into
+  `testdata/` (the Python fixtures directory was retired at the M9 cutover; the Go test
+  suite is the parity record)
 - *Pitfalls, not patterns.* Regex SNBT parsing (the pre-FUQ scripts; the current skill
   parses through the vendored FUQ engine instead — Go replaces both with a native parser
   in `internal/snbt`), `pgrep` client detection, shell/venv orchestration are what went

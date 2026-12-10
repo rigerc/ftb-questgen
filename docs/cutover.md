@@ -148,8 +148,9 @@ match module-for-module.
 | 1. Both toolchains, same three mods, structural diff | done — this document (§2); committed-fixture pipeline proof in the Go test matrix (§1) |
 | 2. Keep `verify_load.py` for one release as a cross-check | kept — retire after one release of Go-primary use |
 | 2. Keep the testbed gate as the live check for generated books | kept — `testbed_gate.py` stays the live tier; Go `verify` (two GETs) does not replace it, and neither catches the invalid-item class offline |
-| 3. Move SKILL.md to the binary | replacement text committed at `docs/cutover/SKILL.md` — apply it to the canonical skill in the `minecraft` repo (read-only from this repo); the in-repo `skill/SKILL.md` snapshot carries a legacy banner |
+| 3. Move SKILL.md to the binary | done — the in-repo `skill/SKILL.md` snapshot now IS the Go-binary skill doc (the `docs/cutover/SKILL.md` text, applied 2026-12-10), and the Python pipeline scripts were retired from it (kept tiers: `testbed_gate.py`, `verify_load.py`, `snbtio.py`, slim `selftest.py`); applying the same doc to the canonical skill in the `minecraft` repo remains a user step (read-only from this repo) |
 
-What remains for the user: apply `docs/cutover/SKILL.md` upstream, then
+What remains for the user: apply the Go-binary SKILL.md upstream (the text
+is `docs/cutover/SKILL.md`, identical to the in-repo `skill/SKILL.md`), then
 after one release retire `verify_load.py` (Go `verify` replaces it; the
 testbed tier stays).

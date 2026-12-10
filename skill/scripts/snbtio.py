@@ -39,8 +39,13 @@ def detect_newline(text: str) -> str:
 
 
 def read_file(path: Path) -> tuple[dict, str]:
-    """Parse an SNBT file; return (data, newline) for a stable write-back."""
-    text = path.read_text(encoding="utf-8")
+    """Parse an SNBT file; return (data, newline) for a stable write-back.
+
+    Reads BYTES and decodes: read_text's universal-newline mode would
+    translate CRLF to LF before detect_newline ever ran, silently
+    converting every FTB CRLF file to LF on write-back.
+    """
+    text = path.read_bytes().decode("utf-8")
     return loads(text), detect_newline(text)
 
 

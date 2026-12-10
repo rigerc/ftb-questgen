@@ -83,31 +83,31 @@ _Add your project-specific conventions here_
 Instructions for AI agents working in **ftb-questgen**. Read this before editing; it is
 shorter than the plans and is meant to be followed literally.
 
-Two halves, different languages, different rules:
+The Go binary is the tool; the Python tree is legacy (kept tiers only):
 
 | path | language | state |
 |---|---|---|
-| `skill/` | Python 3.13 | working tool — 140 offline checks (after `skill/scripts/bootstrap.sh`, which fetches the vendored FUQ engine into gitignored `skill/work/`; a prebuilt checkout works via `QUESTGEN_FUQ`) |
-| `go/ftb-questgen/` | Go 1.27 | rewrite — M1/M2 landed, M3+ in flight (see PLAN.md §7) |
-| `docs/` | markdown | why the skill looks like this |
-| `go/ftb-questgen/PLAN.md` | markdown | the rewrite's M0–M9 spec |
+| `go/ftb-questgen/` | Go 1.27 | **the tool** — M0–M9 complete (see PLAN.md §7) |
+| `skill/` | Python 3.13 (legacy) | kept tiers only: `testbed_gate.py` (live check), `verify_load.py` (one release), `snbtio.py`, slim `selftest.py` (7 checks); pipeline scripts retired at the M9 cutover, parity lives in the Go test suite |
+| `docs/` | markdown | why the toolchain looks like this (`cutover.md` = the M9 acceptance record) |
 
 ## Commands
 
 ```bash
 # always run both before you say you are done
-python3 skill/scripts/selftest.py --tier all
+python3 skill/scripts/selftest.py
 (cd go/ftb-questgen && go build ./... && go vet ./... && go test ./...)
 
 # full check, including the cross-compile matrix
 tools/dev.sh
 ```
 
-Individual: `python3 skill/scripts/selftest.py --tier unit|contract|integration|all`,
-`python3 -m json.tool` for fixtures, `make -C go/ftb-questgen cross`.
+Individual: `python3 -m json.tool` for fixtures, `make -C go/ftb-questgen cross`.
+The Python tiers need the vendored FUQ engine: `skill/scripts/bootstrap.sh`
+(gitignored `skill/work/`, or point `QUESTGEN_FUQ` at a prebuilt checkout).
 
-Requirements: Python 3.13, Go 1.27. Do not introduce Node, JDK, or a shell dependency into
-either core path.
+Requirements: Go 1.27; Python 3 (stdlib only) for the kept tiers. Do not introduce
+Node, JDK, or a shell dependency into either core path.
 
 ## Hard rules
 
@@ -147,9 +147,9 @@ either core path.
 
 ## Working style
 
-- **Reproduce before fixing.** Add a fixture (`skill/scripts/tests/fixtures/`,
-  `go/ftb-questgen/testdata/`) and a failing check first. 98 checks exist because most of the
-  real bugs were invisible to "looks fine".
+- **Reproduce before fixing.** Add a fixture (`go/ftb-questgen/testdata/`) and a failing
+  check first — the Go test suite (and before it, the retired Python suite's 140 checks)
+  exists because most of the real bugs were invisible to "looks fine".
 - **Read the plans before redesigning.** `docs/questgen-skill-fixes.md` records the defects
   that shaped the current design; `docs/questgen-slim-plan.md` records what was deliberately
   cut; `go/ftb-questgen/PLAN.md` §1 lists the pinned upstream sources and the facts they
@@ -164,8 +164,9 @@ either core path.
 
 ## Definition of done
 
-1. `python3 skill/scripts/selftest.py --tier all` passes.
-2. `go build ./... && go vet ./... && go test ./...` pass.
+1. `python3 skill/scripts/selftest.py` passes (kept Python tiers; needs
+   `skill/scripts/bootstrap.sh` once for the vendored engine).
+2. `go build ./... && go vet ./... && go test ./...` pass (the regression gate).
 3. New behaviour has a fixture and, for Go, a golden or round-trip test.
 4. The relevant plan/README line is updated if the shape of the tool changed.
 5. You can state what you verified, not what you expect.
