@@ -1,0 +1,27 @@
+{
+	filename: "alpha"
+	group: "1A1A1A1A1A1A1A1A"
+	id: "1B1B1B1B1B1B1B1B"
+	order_index: 0
+	quests: [
+		{
+			id: "1C1C1C1C1C1C1C1C"
+			tasks: [{
+					id: "1D1D1D1D1D1D1D1D"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			id: "2C2C2C2C2C2C2C2C"
+			dependencies: ["1C1C1C1C1C1C1C1C"]
+			tasks: [{
+					id: "2D2D2D2D2D2D2D2D"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+	]
+}

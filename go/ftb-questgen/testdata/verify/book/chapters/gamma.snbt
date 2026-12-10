@@ -1,0 +1,37 @@
+{
+	filename: "gamma"
+	group: "0000000000000000"
+	id: "3B3B3B3B3B3B3B3B"
+	order_index: 2
+	quests: [
+		{
+			id: "3C1C1C1C1C1C1C1C"
+			tasks: [{
+					id: "3D1D1D1D1D1D1D1D"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			id: "3C2C2C2C2C2C2C2C"
+			dependencies: ["3C1C1C1C1C1C1C1C"]
+			tasks: [{
+					id: "3D2D2D2D2D2D2D2D"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+		{
+			id: "3C3C3C3C3C3C3C3C"
+			dependencies: ["3C2C2C2C2C2C2C2C"]
+			tasks: [{
+					id: "3D3D3D3D3D3D3D3D"
+					type: "checkmark"
+				}]
+			x: 4.0d
+			y: 0.0d
+		}
+	]
+}

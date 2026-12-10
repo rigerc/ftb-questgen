@@ -1,0 +1,17 @@
+{
+	filename: "beta"
+	group: "1A1A1A1A1A1A1A1A"
+	id: "2B2B2B2B2B2B2B2B"
+	order_index: 1
+	quests: [
+		{
+			id: "4C4C4C4C4C4C4C4C"
+			tasks: [{
+					id: "4D4D4D4D4D4D4D4D"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+}
