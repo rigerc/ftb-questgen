@@ -1,6 +1,7 @@
 # ftb-questgen — implementation plan
 
-Status: **M1 landed** (`internal/snbt` + `internal/book` + `internal/fsutil`) · target:
+Status: **M2 landed** (`internal/snbt` + `internal/book` + `internal/fsutil` + `internal/ids` +
+`internal/gates`) · target:
 FTB Quests for **1.20.1 (Forge)** and **1.21.1 (NeoForge)**
 · hosts: **Linux, macOS, Windows**
 
@@ -292,7 +293,7 @@ type ID uint64                                          // never built without P
 |---|---|---|
 | **M0** | module, CLI surface, `version`, `doctor`, CI matrix, `.gitattributes` | `go build/vet` clean on linux+windows+darwin; `GOOS=windows CGO_ENABLED=0 go build` succeeds; unknown command exits 2 |
 | **M1** | `internal/snbt` + `internal/book` + `internal/fsutil` | parse every chapter of a real **CRLF** 26-chapter book and re-emit **byte-identical** on all three OSes; `-`/`#` ids tolerated; unquoted longs survive; case-collision fixture errors. Landed: trivia-preserving document model (every whitespace/comment/comma run stored verbatim, incl. file-level lead/trail trivia); round-trip goldens in `testdata/` (host-crlf, donor, merged, inline, qbedit `test_rt*.snbt`, edge LF+CRLF). The 26-chapter book itself is not committable; the largest real chapter here is qbedit's `test_rt.snbt` plus the CRLF fixture book. The parser also preserves the merged-book lang artifact's stray commas/comments verbatim. |
-| **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec` |
+| **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec`. Landed: `ids` is a distinct ID type — `Parse` rejects `>= 2^63` as an error (never a wrapped value) and rejects the `-`/`#` no-id forms (documented there: the book layer normalizes both to `""`, settling the M1 open question); `New(key, seed)` = sha256 over `"key\x1fseed"` bumped out of {0,1} (FTB's minting domain; Python's `new_id` only lifts 0→1 — divergence noted, p ≈ 2⁻⁶²), `Restamp(old, key, seed)` hashes `"key:old"` so the restamped goldens reproduce byte-for-byte (pinned against `restamp_book.py` vectors); `gates` implements R1–R13 with the `Finding` type shared with layout. Parity: host-crlf, merged, inline exact; donor exact except the three Python findings caused by its ±7-line `image:`-proximity false positive (documented in `TestParityDonorBook`); R6 resolves real quest-level cycles (the Python chapter-stem graph cannot — `TestDefectFixtures/r6` proves it). Twelve one-book-per-rule negative fixtures in `testdata/books/defects/`, each run through the Python oracle before the Go expectation was written. |
 | **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
 | **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; output lints and lays out clean; both style fixtures load |
 | **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers |

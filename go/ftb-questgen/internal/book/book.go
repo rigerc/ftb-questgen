@@ -13,8 +13,9 @@
 // not understand stays in the document, in order and verbatim, so load →
 // save of an untouched book is byte-identical (the M1 acceptance).
 //
-// Ids stay raw strings here. `ids.ID` (typed parsing, the [2, 2^63) rule) is
-// M2's internal/ids package and is deliberately not built yet.
+// Ids stay raw strings here. The typed form, `ids.ID` (parsing, the
+// [2, 2^63) rule), lives in internal/ids; the `-`/`#` no-id forms are
+// normalized to "" by the ID accessors below and the raw text is kept.
 package book
 
 import (
