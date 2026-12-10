@@ -1,0 +1,66 @@
+{
+	filename: "beta"
+	group: "1A1A1A1A1A1A1A1A"
+	id: "2B2B2B2B2B2B2B2B"
+	order_index: 1
+	quests: [
+		{
+			id: "4C4C4C4C4C4C4C4C"
+			tasks: [{
+					id: "4D4D4D4D4D4D4D4D"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+			rewards: [{
+					id: "4E4E4E4E4E4E4E4E"
+					type: "xp"
+					xp: 75
+				}]
+		}
+		{
+			id: "5C5C5C5C5C5C5C5C"
+			tasks: [{
+					id: "5D5D5D5D5D5D5D5D"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+			rewards: [{
+					id: "5E1E1E1E1E1E1E1E"
+					type: "item"
+					item: {
+						id: "minecraft:iron_ingot"
+						count: 64
+					}
+				},
+				{
+					id: "5E2E2E2E2E2E2E2E"
+					type: "item"
+					item: {
+						id: "minecraft:gold_ingot"
+						count: 2
+					}
+				}]
+		}
+		{
+			id: "6C6C6C6C6C6C6C6C"
+			tasks: [{
+					id: "6D6D6D6D6D6D6D6D"
+					type: "checkmark"
+				}]
+			x: 4.0d
+			y: 0.0d
+			rewards: [{
+					id: "6E1E1E1E1E1E1E1E"
+					type: "xp"
+					xp: 75
+				},
+				{
+					id: "6E2E2E2E2E2E2E2E"
+					type: "loot"
+					table_id: 2492709722703021786L
+				}]
+		}
+	]
+}

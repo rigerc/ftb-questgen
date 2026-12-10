@@ -34,11 +34,12 @@ Commands:
              --out <dir>      [--format auto|1.21|1.20] [--module 0x70]
   scan       [--mods <dir>]   index items, recipes and tags from mod jars
   pack manifest build <mods>  build the pack's item-id manifest (-o items.json)
-  lint       <book-dir>       offline SNBT rules (R1-R20)
+  lint       <book-dir>       offline SNBT rules (R1-R20) [--strict] [--json]
   layout     <book-dir>       offline geometry gate (overlap/orphan/bounds)
   merge      <book> <donor>   merge donor chapters into a copy of <book>
               --out <dir>      [--chapter NAME] [--title REGEX] [--seed TEXT]
-  verify     <mc-dir>         compare the on-disk book with the loaded one
+  balance    <book-dir>       reward-balance report (report-only; --policy, --strict, --json)
+  verify     <book-dir>       disk vs loaded book, joined on filename [--payload, --json]
 
 Run "ftb-questgen <command> -h" for the flags of one command.
 `
@@ -75,7 +76,14 @@ func main() {
 			args = args[1:]
 		}
 		specCheckCmd(args)
-	case "lint", "layout", "verify":
+	// M8 subcommands: lint gates wiring, balance, verify.
+	case "lint":
+		lintCmd(args)
+	case "balance":
+		balanceCmd(args)
+	case "verify":
+		verifyCmd(args)
+	case "layout":
 		notImplemented(cmd)
 	default:
 		fmt.Fprintf(os.Stderr, "ftb-questgen: unknown command %q\n\n%s", cmd, usage)

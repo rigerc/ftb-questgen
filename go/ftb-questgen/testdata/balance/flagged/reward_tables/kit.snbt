@@ -1,0 +1,25 @@
+{
+	id: "2297E2492DE046DA"
+	loot_size: 1
+	empty_weight: 90
+	rewards: [
+		{
+			id: "A1A1A1A1A1A1A1A1"
+			weight: 10
+			item: {
+				id: "minecraft:diamond"
+				count: 1
+			}
+			type: "item"
+		}
+		{
+			id: "A2A2A2A2A2A2A2A2"
+			weight: 20
+			item: {
+				id: "minecraft:iron_sword"
+				count: 1
+			}
+			type: "item"
+		}
+	]
+}

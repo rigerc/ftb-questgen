@@ -1,0 +1,176 @@
+{
+  "book": "../../testdata/balance/misc",
+  "chapters": [
+    {
+      "chapter": "misc.snbt",
+      "title": "Misc",
+      "index": 0,
+      "order_index": 0,
+      "quests": 4,
+      "rewards": [
+        {
+          "type": "command",
+          "count": 1
+        },
+        {
+          "type": "item",
+          "count": 2
+        },
+        {
+          "type": "xp",
+          "count": 1
+        }
+      ],
+      "xp": [
+        1000
+      ],
+      "xp_levels": [],
+      "xp_total": 1000,
+      "xp_levels_total": 0,
+      "xp_by_depth": [
+        {
+          "depth": 0,
+          "total": 1000
+        }
+      ],
+      "expected_xp": 200,
+      "items": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ],
+      "item_total": 2,
+      "tables": [],
+      "no_rewards": [
+        "Dead weight"
+      ],
+      "quest_details": [
+        {
+          "id": "1C1C1C1C1C1C1C1C",
+          "title": "Curve bender",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "2C2C2C2C2C2C2C2C",
+          "title": "Double dip",
+          "depth": 1,
+          "rewards": [
+            {
+              "type": "item",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "3C3C3C3C3C3C3C3C",
+          "title": "Server says hi",
+          "depth": 2,
+          "rewards": [
+            {
+              "type": "command",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "4C4C4C4C4C4C4C4C",
+          "title": "Dead weight",
+          "depth": 0,
+          "rewards": []
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "summary": {
+    "chapters": 1,
+    "quests": 4,
+    "xp_rewards": 1,
+    "xp_levels_rewards": 0,
+    "item_rewards": 2,
+    "table_rewards": 0,
+    "command_rewards": 1,
+    "no_reward_quests": 1,
+    "stack_scale_rewards": 0,
+    "xp_median": 1000,
+    "item_count_median": 1,
+    "mix": [
+      {
+        "kind": "xp",
+        "share": 0.25
+      },
+      {
+        "kind": "item",
+        "share": 0.5
+      },
+      {
+        "kind": "table",
+        "share": 0
+      },
+      {
+        "kind": "command",
+        "share": 0.25
+      }
+    ]
+  },
+  "policy": {
+    "xp": {
+      "base": 50,
+      "perChapter": 25,
+      "perDepth": 0,
+      "tolerance": 2
+    },
+    "items": {
+      "outlier": 6,
+      "stackScale": 64
+    },
+    "tables": {
+      "maxEmptyChance": 0.5
+    },
+    "scale": 1,
+    "strict": false
+  },
+  "flags": [
+    {
+      "kind": "xp curve",
+      "chapter": "misc.snbt",
+      "value": 1000,
+      "expected": 200,
+      "detail": "chapter total 1000 xp vs expected 200 (the generator's curve × scale 1, tolerance 2×)"
+    },
+    {
+      "kind": "empty quest",
+      "chapter": "misc.snbt",
+      "quest": "Dead weight",
+      "detail": "quest has neither tasks nor rewards — a dead object"
+    },
+    {
+      "kind": "command reward",
+      "chapter": "misc.snbt",
+      "id": "3E1E1E1E1E1E1E1E",
+      "quest": "Server says hi",
+      "command": "say hello",
+      "detail": "command reward: say hello"
+    },
+    {
+      "kind": "duplicate reward",
+      "chapter": "misc.snbt",
+      "id": "2E1E1E1E1E1E1E1E",
+      "quest": "Double dip",
+      "item": "minecraft:iron_ingot",
+      "detail": "minecraft:iron_ingot is rewarded 2× in one quest"
+    }
+  ],
+  "note": "report only — flags are review hints, not errors"
+}

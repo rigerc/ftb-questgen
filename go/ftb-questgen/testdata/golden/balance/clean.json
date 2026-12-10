@@ -1,0 +1,217 @@
+{
+  "book": "../../testdata/balance/clean",
+  "chapters": [
+    {
+      "chapter": "alpha.snbt",
+      "title": "Alpha",
+      "index": 0,
+      "order_index": 0,
+      "quests": 2,
+      "rewards": [
+        {
+          "type": "item",
+          "count": 2
+        },
+        {
+          "type": "xp",
+          "count": 2
+        }
+      ],
+      "xp": [
+        50,
+        50
+      ],
+      "xp_levels": [],
+      "xp_total": 100,
+      "xp_levels_total": 0,
+      "xp_by_depth": [
+        {
+          "depth": 0,
+          "total": 100
+        }
+      ],
+      "expected_xp": 100,
+      "items": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        }
+      ],
+      "item_total": 6,
+      "tables": [],
+      "no_rewards": [],
+      "quest_details": [
+        {
+          "id": "1C1C1C1C1C1C1C1C",
+          "title": "Warm-up",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "item",
+              "count": 1
+            },
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "2C2C2C2C2C2C2C2C",
+          "title": "Next steps",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "item",
+              "count": 1
+            },
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": "beta.snbt",
+      "title": "Beta",
+      "index": 1,
+      "order_index": 1,
+      "quests": 2,
+      "rewards": [
+        {
+          "type": "loot",
+          "count": 1
+        },
+        {
+          "type": "xp",
+          "count": 2
+        },
+        {
+          "type": "xp_levels",
+          "count": 1
+        }
+      ],
+      "xp": [
+        75,
+        75
+      ],
+      "xp_levels": [
+        5
+      ],
+      "xp_total": 150,
+      "xp_levels_total": 5,
+      "xp_by_depth": [
+        {
+          "depth": 0,
+          "total": 150
+        }
+      ],
+      "expected_xp": 150,
+      "items": [],
+      "item_total": 0,
+      "tables": [
+        "supplies"
+      ],
+      "no_rewards": [],
+      "quest_details": [
+        {
+          "id": "3C3C3C3C3C3C3C3C",
+          "title": "Steady pay",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "loot",
+              "count": 1
+            },
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "4C4C4C4C4C4C4C4C",
+          "title": "Bonus track",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            },
+            {
+              "type": "xp_levels",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "name": "supplies",
+      "entries": 2,
+      "weight_sum": 50,
+      "empty_weight": 5,
+      "pays_nothing": 0.09,
+      "loot_size": 1,
+      "referenced_by": 1
+    }
+  ],
+  "summary": {
+    "chapters": 2,
+    "quests": 4,
+    "xp_rewards": 4,
+    "xp_levels_rewards": 1,
+    "item_rewards": 2,
+    "table_rewards": 1,
+    "command_rewards": 0,
+    "no_reward_quests": 0,
+    "stack_scale_rewards": 0,
+    "xp_median": 62.5,
+    "item_count_median": 3,
+    "mix": [
+      {
+        "kind": "xp",
+        "share": 0.63
+      },
+      {
+        "kind": "item",
+        "share": 0.25
+      },
+      {
+        "kind": "table",
+        "share": 0.13
+      },
+      {
+        "kind": "command",
+        "share": 0
+      }
+    ]
+  },
+  "policy": {
+    "xp": {
+      "base": 50,
+      "perChapter": 25,
+      "perDepth": 0,
+      "tolerance": 2
+    },
+    "items": {
+      "outlier": 6,
+      "stackScale": 64
+    },
+    "tables": {
+      "maxEmptyChance": 0.5
+    },
+    "scale": 1,
+    "strict": false
+  },
+  "flags": [],
+  "note": "report only — flags are review hints, not errors"
+}

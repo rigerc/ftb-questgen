@@ -1,0 +1,57 @@
+{
+	"schema": "questgen-spec/1",
+	"module": "0x70",
+	"locale": "en_us",
+	"chapters": [
+		{
+			"filename": "first",
+			"title": "First",
+			"subtitle": "the curve at chapter index 0",
+			"group_title": "REWARD CURVE",
+			"icon": "minecraft:iron_ingot",
+			"quests": [
+				{
+					"id": "a",
+					"title": "Warm-up",
+					"tasks": [{ "type": "checkmark" }],
+					"rewards": [{ "type": "xp", "xp": 50 }]
+				},
+				{
+					"id": "b",
+					"dependencies": ["a"],
+					"title": "Next",
+					"tasks": [{ "type": "checkmark" }],
+					"rewards": [
+						{ "type": "xp", "xp": 50 },
+						{ "type": "item", "item": "minecraft:iron_ingot", "count": 4 }
+					]
+				}
+			]
+		},
+		{
+			"filename": "second",
+			"title": "Second",
+			"subtitle": "the curve at chapter index 1",
+			"group_title": "REWARD CURVE",
+			"icon": "minecraft:gold_ingot",
+			"quests": [
+				{
+					"id": "c",
+					"title": "Steady",
+					"tasks": [{ "type": "checkmark" }],
+					"rewards": [{ "type": "xp", "xp": 75 }]
+				},
+				{
+					"id": "d",
+					"dependencies": ["c"],
+					"title": "Bonus",
+					"tasks": [{ "type": "checkmark" }],
+					"rewards": [
+						{ "type": "xp", "xp": 75 },
+						{ "type": "item", "item": "minecraft:gold_ingot", "count": 2 }
+					]
+				}
+			]
+		}
+	]
+}

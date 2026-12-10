@@ -1,0 +1,385 @@
+chapters:
+    - filename: examplemod_basics
+      group_title: EXAMPLE MOD
+      icon: examplemod:raw_ore
+      quests:
+        - description:
+            - TODO:examplemod.ore_sample.desc
+          id: ore_sample
+          rewards:
+            - type: xp
+              xp: 50
+          tasks:
+            - consume_items: false
+              count: 8
+              item:
+                count: 1
+                id: examplemod:raw_ore
+              type: item
+        - dependencies:
+            - ore_sample
+          description:
+            - TODO:examplemod.smelting.desc
+          id: smelting
+          rewards:
+            - auto: invisible
+              count: 4
+              item: minecraft:coal
+              random_bonus: 4
+              type: item
+          tasks:
+            - count: 12
+              item:
+                count: 1
+                id: examplemod:ore_ingot
+              type: item
+        - dependencies:
+            - smelting
+          description:
+            - TODO:examplemod.tools.desc
+          id: tools
+          rewards:
+            - item:
+                count: 1
+                id: minecraft:diamond
+              team_reward: true
+              type: item
+          tasks:
+            - item:
+                count: 1
+                id: examplemod:ore_sword
+              type: item
+        - dependencies:
+            - ore_sample
+          description:
+            - TODO:examplemod.mob_kills.desc
+          id: mob_kills
+          rewards:
+            - table: mob_drops
+              type: choice
+          tasks:
+            - entity: examplemod:swamp_beast
+              type: kill
+              value: 10
+        - dependencies:
+            - mob_kills
+          description:
+            - TODO:examplemod.beast_stats.desc
+          id: beast_stats
+          rewards:
+            - type: xp_levels
+              xp_levels: 3
+          tasks:
+            - stat: minecraft:custom
+              type: stat
+              value: 25
+        - dependencies:
+            - mob_kills
+          description:
+            - TODO:examplemod.advancement_hunter.desc
+          id: advancement_hunter
+          rewards:
+            - advancement: examplemod:swarm_hunter
+              type: advancement
+          tasks:
+            - advancement: examplemod:obtain_swarm_pearl
+              type: advancement
+          title: Pearl Hunter
+        - dependencies:
+            - ore_sample
+          description:
+            - TODO:examplemod.lava_bucket.desc
+          id: lava_bucket
+          rewards:
+            - exclude_from_claim_all: true
+              table: mob_drops
+              type: random
+          tasks:
+            - amount: 1000
+              fluid: minecraft:lava
+              type: fluid
+        - dependencies:
+            - smelting
+          description:
+            - TODO:examplemod.altar_energy.desc
+          id: altar_energy
+          rewards:
+            - table: mob_drops
+              type: loot
+          tasks:
+            - type: energy
+              value: 10000
+        - dependencies:
+            - altar_energy
+          description:
+            - TODO:examplemod.nether_visit.desc
+          id: nether_visit
+          rewards:
+            - count: 2
+              item: minecraft:golden_carrot
+              random_bonus: 2
+              type: item
+            - description: You reached the Nether!
+              type: toast
+          tasks:
+            - dimension: minecraft:the_nether
+              type: dimension
+        - dependencies:
+            - nether_visit
+          description:
+            - TODO:examplemod.fortress_find.desc
+          id: fortress_find
+          rewards:
+            - command: /give @p examplemod:fortress_key 1
+              permission_level: 2
+              type: command
+          tasks:
+            - structure: minecraft:fortress
+              type: structure
+        - dependencies:
+            - nether_visit
+          description:
+            - TODO:examplemod.explore_biome.desc
+          id: explore_biome
+          rewards:
+            - type: xp
+              xp: 75
+          subtitle: Find the red forest
+          tasks:
+            - biome: minecraft:crimson_forest
+              type: biome
+          title: Into the Crimson Forest
+        - dependencies:
+            - smelting
+            - tools
+            - mob_kills
+            - beast_stats
+            - advancement_hunter
+            - lava_bucket
+            - altar_energy
+          description:
+            - TODO:examplemod.basics_done.desc
+          id: basics_done
+          rewards:
+            - table: starter_kit
+              type: all_table
+            - type: custom
+          tables:
+            - empty_weight: 0
+              icon: minecraft:bundle
+              loot_size: 3
+              name: starter_kit
+              rewards:
+                - count: 8
+                  item: minecraft:bread
+                  type: item
+                  weight: 10
+                - count: 16
+                  item: minecraft:torch
+                  type: item
+                  weight: 10
+                - count: 6
+                  item: examplemod:ore_ingot
+                  random_bonus: 4
+                  type: item
+                  weight: 5
+              title: Starter Kit
+          tasks:
+            - title: Finish the basics
+              type: checkmark
+      subtitle: Raw ore, tools and the first machines' prerequisites
+      title: 'Example Mod: Basics'
+    - default_quest_shape: square
+      filename: examplemod_machines
+      group_title: EXAMPLE MOD
+      hide_dependency_lines: false
+      icon: examplemod:machine_frame
+      number: 2
+      quests:
+        - dependencies:
+            - tools
+            - smelting
+          description:
+            - TODO:examplemod.machine_frame.desc
+          id: machine_frame
+          rewards:
+            - type: xp
+              xp: 100
+          tasks:
+            - count: 4
+              item:
+                count: 1
+                id: examplemod:machine_frame
+              type: item
+        - dependencies:
+            - machine_frame
+            - lava_bucket
+          description:
+            - TODO:examplemod.ore_doubler.desc
+          id: ore_doubler
+          rewards:
+            - count: 1
+              item: examplemod:ore_doubler
+              type: item
+            - type: xp
+              xp: 50
+          tasks:
+            - item:
+                count: 1
+                id: examplemod:ore_doubler
+              type: item
+            - stat: minecraft:custom
+              type: stat
+              value: 50
+        - dependencies:
+            - ore_doubler
+          description:
+            - TODO:examplemod.auto_hammer.desc
+          id: auto_hammer
+          rewards:
+            - exclude_from_claim_all: true
+              table: tools
+              type: random
+          tasks:
+            - item:
+                count: 1
+                id: examplemod:auto_hammer
+              type: item
+        - dependencies:
+            - machine_frame
+          description:
+            - TODO:examplemod.capacitor.desc
+          id: capacitor
+          rewards:
+            - count: 16
+              item: minecraft:redstone
+              random_bonus: 16
+              type: item
+          tasks:
+            - count: 8
+              item:
+                count: 1
+                id: examplemod:capacitor
+              type: item
+        - dependencies:
+            - capacitor
+            - lava_bucket
+          description:
+            - TODO:examplemod.power_plant.desc
+          id: power_plant
+          rewards:
+            - type: xp_levels
+              xp_levels: 5
+          tasks:
+            - type: energy
+              value: 50000
+        - dependencies:
+            - ore_sample
+          description:
+            - TODO:examplemod.loc_farmland.desc
+          id: loc_farmland
+          rewards:
+            - count: 5
+              item: minecraft:bread
+              type: item
+          tasks:
+            - dimension: minecraft:overworld
+              position:
+                - 100
+                - 64
+                - -200
+              radius: 10
+              type: location
+        - dependencies:
+            - ore_doubler
+            - power_plant
+          description:
+            - TODO:examplemod.machine_mastery.desc
+          id: machine_mastery
+          rewards:
+            - description: Master machinist!
+              type: toast
+            - count: 8
+              item: examplemod:machine_frame
+              random_bonus: 4
+              type: item
+          tasks:
+            - advancement: examplemod:master_machinist
+              type: advancement
+        - dependencies:
+            - machine_mastery
+            - auto_hammer
+          description:
+            - TODO:examplemod.finale.desc
+          id: finale
+          rewards:
+            - table: tools
+              type: choice
+            - item:
+                count: 1
+                id: minecraft:nether_star
+              team_reward: true
+              type: item
+            - add: true
+              stage: examplemod_machines_complete
+              type: stage
+          shape: gear
+          size: 2
+          tasks:
+            - title: Automate everything
+              type: checkmark
+      subtitle: Ore doubling and automation
+      tables:
+        - empty_weight: 10
+          icon: minecraft:chest
+          loot_size: 2
+          name: tools
+          rewards:
+            - count: 1
+              item: minecraft:diamond
+              random_bonus: 1
+              type: item
+              weight: 2
+            - count: 4
+              item: minecraft:iron_ingot
+              random_bonus: 2
+              type: item
+              weight: 8
+            - count: 3
+              item: minecraft:gold_ingot
+              random_bonus: 2
+              type: item
+              weight: 6
+          title: Tool Cache
+          use_title: true
+      title: 'Example Mod: Machines'
+locale: en_us
+module: "0x70"
+schema: questgen-spec/1
+tables:
+    - empty_weight: 20
+      icon: minecraft:rotten_flesh
+      loot_size: 1
+      name: mob_drops
+      rewards:
+        - count: 3
+          item: minecraft:rotten_flesh
+          random_bonus: 2
+          type: item
+          weight: 10
+        - count: 2
+          item: minecraft:bone
+          random_bonus: 2
+          type: item
+          weight: 10
+        - count: 2
+          item: examplemod:beast_hide
+          random_bonus: 1
+          type: item
+          weight: 5
+        - count: 1
+          item: minecraft:emerald
+          random_bonus: 1
+          type: item
+          weight: 2
+      title: Mob Drops

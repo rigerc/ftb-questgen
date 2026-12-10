@@ -1,0 +1,306 @@
+{
+  "book": "../../testdata/balance/flagged",
+  "chapters": [
+    {
+      "chapter": "alpha.snbt",
+      "title": "Alpha",
+      "index": 0,
+      "order_index": 0,
+      "quests": 3,
+      "rewards": [
+        {
+          "type": "xp",
+          "count": 2
+        }
+      ],
+      "xp": [
+        50,
+        400
+      ],
+      "xp_levels": [],
+      "xp_total": 450,
+      "xp_levels_total": 0,
+      "xp_by_depth": [
+        {
+          "depth": 0,
+          "total": 450
+        }
+      ],
+      "expected_xp": 150,
+      "items": [],
+      "item_total": 0,
+      "tables": [],
+      "no_rewards": [
+        "Quiet quest"
+      ],
+      "quest_details": [
+        {
+          "id": "1C1C1C1C1C1C1C1C",
+          "title": "Warm-up",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "2C2C2C2C2C2C2C2C",
+          "title": "Jackpot",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "3C3C3C3C3C3C3C3C",
+          "title": "Quiet quest",
+          "depth": 0,
+          "rewards": []
+        }
+      ]
+    },
+    {
+      "chapter": "beta.snbt",
+      "title": "Beta",
+      "index": 1,
+      "order_index": 1,
+      "quests": 3,
+      "rewards": [
+        {
+          "type": "item",
+          "count": 2
+        },
+        {
+          "type": "loot",
+          "count": 1
+        },
+        {
+          "type": "xp",
+          "count": 2
+        }
+      ],
+      "xp": [
+        75,
+        75
+      ],
+      "xp_levels": [],
+      "xp_total": 150,
+      "xp_levels_total": 0,
+      "xp_by_depth": [
+        {
+          "depth": 0,
+          "total": 150
+        }
+      ],
+      "expected_xp": 225,
+      "items": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 64
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        }
+      ],
+      "item_total": 66,
+      "tables": [
+        "kit"
+      ],
+      "no_rewards": [],
+      "quest_details": [
+        {
+          "id": "4C4C4C4C4C4C4C4C",
+          "title": "Steady pay",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "5C5C5C5C5C5C5C5C",
+          "title": "Stack of iron",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "item",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "6C6C6C6C6C6C6C6C",
+          "title": "Crate run",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "loot",
+              "count": 1
+            },
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": "gamma.snbt",
+      "title": "Gamma",
+      "index": 2,
+      "order_index": 2,
+      "quests": 2,
+      "rewards": [
+        {
+          "type": "xp",
+          "count": 2
+        }
+      ],
+      "xp": [
+        100,
+        100
+      ],
+      "xp_levels": [],
+      "xp_total": 200,
+      "xp_levels_total": 0,
+      "xp_by_depth": [
+        {
+          "depth": 0,
+          "total": 200
+        }
+      ],
+      "expected_xp": 200,
+      "items": [],
+      "item_total": 0,
+      "tables": [],
+      "no_rewards": [],
+      "quest_details": [
+        {
+          "id": "7C7C7C7C7C7C7C7C",
+          "title": "Late grind I",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": "8C8C8C8C8C8C8C8C",
+          "title": "Late grind II",
+          "depth": 0,
+          "rewards": [
+            {
+              "type": "xp",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "name": "kit",
+      "entries": 2,
+      "weight_sum": 30,
+      "empty_weight": 90,
+      "pays_nothing": 0.75,
+      "loot_size": 1,
+      "referenced_by": 1
+    }
+  ],
+  "summary": {
+    "chapters": 3,
+    "quests": 8,
+    "xp_rewards": 6,
+    "xp_levels_rewards": 0,
+    "item_rewards": 2,
+    "table_rewards": 1,
+    "command_rewards": 0,
+    "no_reward_quests": 1,
+    "stack_scale_rewards": 1,
+    "xp_median": 87.5,
+    "item_count_median": 33,
+    "mix": [
+      {
+        "kind": "xp",
+        "share": 0.67
+      },
+      {
+        "kind": "item",
+        "share": 0.22
+      },
+      {
+        "kind": "table",
+        "share": 0.11
+      },
+      {
+        "kind": "command",
+        "share": 0
+      }
+    ]
+  },
+  "policy": {
+    "xp": {
+      "base": 50,
+      "perChapter": 25,
+      "perDepth": 0,
+      "tolerance": 2
+    },
+    "items": {
+      "outlier": 6,
+      "stackScale": 64
+    },
+    "tables": {
+      "maxEmptyChance": 0.5
+    },
+    "scale": 1,
+    "strict": false
+  },
+  "flags": [
+    {
+      "kind": "xp outlier",
+      "chapter": "alpha.snbt",
+      "id": "2E2E2E2E2E2E2E2E",
+      "quest": "Jackpot",
+      "value": 400,
+      "ratio": 4.57,
+      "median": 87.5
+    },
+    {
+      "kind": "xp curve",
+      "chapter": "alpha.snbt",
+      "value": 450,
+      "expected": 150,
+      "detail": "chapter total 450 xp vs expected 150 (the generator's curve × scale 1, tolerance 2×)"
+    },
+    {
+      "kind": "item outlier",
+      "chapter": "beta.snbt",
+      "id": "5E1E1E1E1E1E1E1E",
+      "quest": "Stack of iron",
+      "item": "minecraft:iron_ingot",
+      "value": 64,
+      "median": 33
+    },
+    {
+      "kind": "stingy table",
+      "table": "kit",
+      "empty_weight": 90,
+      "weight_sum": 30,
+      "pays_nothing": 0.75
+    }
+  ],
+  "note": "report only — flags are review hints, not errors"
+}

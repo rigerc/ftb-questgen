@@ -1,0 +1,30 @@
+{
+  "chapters": [
+    {
+      "chapter": "alpha",
+      "status": "ok",
+      "disk_id": "1B1B1B1B1B1B1B1B",
+      "live_id": "1B1B1B1B1B1B1B1B",
+      "title": "Alpha",
+      "group": "1A1A1A1A1A1A1A1A"
+    },
+    {
+      "chapter": "beta",
+      "status": "ok",
+      "disk_id": "2B2B2B2B2B2B2B2B",
+      "live_id": "2B2B2B2B2B2B2B2B",
+      "title": "Beta",
+      "group": "1A1A1A1A1A1A1A1A"
+    },
+    {
+      "chapter": "gamma",
+      "status": "ok",
+      "disk_id": "3B3B3B3B3B3B3B3B",
+      "live_id": "3B3B3B3B3B3B3B3B",
+      "title": "Gamma",
+      "group": "0000000000000000"
+    }
+  ],
+  "extra": [],
+  "ok": true
+}
