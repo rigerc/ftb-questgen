@@ -1,0 +1,36 @@
+{
+	default_hide_dependency_lines: false
+	description: ["&7Inline-style chapter: text lives in the chapter, no lang dir."]
+	filename: "basics"
+	group: ""
+	icon: "minecraft:stone"
+	id: "2A2A2A2A2A2A2A2A"
+	order_index: 0
+	quests: [
+		{
+			description: ["&7Do the thing"]
+			id: "2B2B2B2B2B2B2B2B"
+			tasks: [{
+				id: "2C2C2C2C2C2C2C2C"
+				type: "checkmark"
+			}]
+			title: "First steps"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["2B2B2B2B2B2B2B2B"]
+			id: "2B2B2B2B2B2B2B2C"
+			tasks: [{
+				id: "2C2C2C2C2C2C2C2D"
+				item: "minecraft:stone"
+				type: "item"
+			}]
+			title: "Second"
+			x: 1.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["&7Inline subtitle"]
+	title: "Basics"
+}

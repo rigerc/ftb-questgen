@@ -1,0 +1,10 @@
+{
+	chapter.7C2B54A950662844.title: "&7Fixture Mod"
+	chapter.7C2B54A950662844.chapter_subtitle: ["&7fixture"]
+	quest.1A1A1A1A1A1A1AA1.title: "First"
+	quest.1A1A1A1A1A1A1AA1.quest_desc: ["&7inline text that must move to lang"]
+	quest.1A1A1A1A1A1A1AA2.title: "Second"
+	quest.1A1A1A1A1A1A1AA3.title: "Third"
+	quest.151319FC99A91516.title: "Belongs to another chapter"
+	chapter_group.1111111111111111.title: "FIXTURE MOD"
+}
