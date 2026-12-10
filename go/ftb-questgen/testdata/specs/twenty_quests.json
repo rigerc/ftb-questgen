@@ -1,0 +1,303 @@
+{
+	"schema": "questgen-spec/1",
+	"module": "0x70",
+	"locale": "en_us",
+	"tables": [
+		{
+			"name": "mob_drops",
+			"title": "Mob Drops",
+			"loot_size": 1,
+			"empty_weight": 20,
+			"icon": "minecraft:rotten_flesh",
+			"rewards": [
+				{ "type": "item", "item": "minecraft:rotten_flesh", "count": 3, "random_bonus": 2, "weight": 10 },
+				{ "type": "item", "item": "minecraft:bone", "count": 2, "random_bonus": 2, "weight": 10 },
+				{ "type": "item", "item": "examplemod:beast_hide", "count": 2, "random_bonus": 1, "weight": 5 },
+				{ "type": "item", "item": "minecraft:emerald", "count": 1, "random_bonus": 1, "weight": 2 }
+			]
+		}
+	],
+	"chapters": [
+		{
+			"filename": "examplemod_basics",
+			"title": "Example Mod: Basics",
+			"subtitle": "Raw ore, tools and the first machines' prerequisites",
+			"group_title": "EXAMPLE MOD",
+			"icon": "examplemod:raw_ore",
+			"quests": [
+				{
+					"id": "ore_sample",
+					"description": ["TODO:examplemod.ore_sample.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:raw_ore", "count": 1 }, "count": 8, "consume_items": false }
+					],
+					"rewards": [
+						{ "type": "xp", "xp": 50 }
+					]
+				},
+				{
+					"id": "smelting",
+					"dependencies": ["ore_sample"],
+					"description": ["TODO:examplemod.smelting.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:ore_ingot", "count": 1 }, "count": 12 }
+					],
+					"rewards": [
+						{ "type": "item", "item": "minecraft:coal", "count": 4, "random_bonus": 4, "auto": "invisible" }
+					]
+				},
+				{
+					"id": "tools",
+					"dependencies": ["smelting"],
+					"description": ["TODO:examplemod.tools.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:ore_sword", "count": 1 } }
+					],
+					"rewards": [
+						{ "type": "item", "item": { "id": "minecraft:diamond", "count": 1 }, "team_reward": true }
+					]
+				},
+				{
+					"id": "mob_kills",
+					"dependencies": ["ore_sample"],
+					"description": ["TODO:examplemod.mob_kills.desc"],
+					"tasks": [
+						{ "type": "kill", "entity": "examplemod:swamp_beast", "value": 10 }
+					],
+					"rewards": [
+						{ "type": "choice", "table": "mob_drops" }
+					]
+				},
+				{
+					"id": "beast_stats",
+					"dependencies": ["mob_kills"],
+					"description": ["TODO:examplemod.beast_stats.desc"],
+					"tasks": [
+						{ "type": "stat", "stat": "minecraft:custom", "value": 25 }
+					],
+					"rewards": [
+						{ "type": "xp_levels", "xp_levels": 3 }
+					]
+				},
+				{
+					"id": "advancement_hunter",
+					"title": "Pearl Hunter",
+					"dependencies": ["mob_kills"],
+					"description": ["TODO:examplemod.advancement_hunter.desc"],
+					"tasks": [
+						{ "type": "advancement", "advancement": "examplemod:obtain_swarm_pearl" }
+					],
+					"rewards": [
+						{ "type": "advancement", "advancement": "examplemod:swarm_hunter" }
+					]
+				},
+				{
+					"id": "lava_bucket",
+					"dependencies": ["ore_sample"],
+					"description": ["TODO:examplemod.lava_bucket.desc"],
+					"tasks": [
+						{ "type": "fluid", "fluid": "minecraft:lava", "amount": 1000 }
+					],
+					"rewards": [
+						{ "type": "random", "table": "mob_drops", "exclude_from_claim_all": true }
+					]
+				},
+				{
+					"id": "altar_energy",
+					"dependencies": ["smelting"],
+					"description": ["TODO:examplemod.altar_energy.desc"],
+					"tasks": [
+						{ "type": "energy", "value": 10000 }
+					],
+					"rewards": [
+						{ "type": "loot", "table": "mob_drops" }
+					]
+				},
+				{
+					"id": "nether_visit",
+					"dependencies": ["altar_energy"],
+					"description": ["TODO:examplemod.nether_visit.desc"],
+					"tasks": [
+						{ "type": "dimension", "dimension": "minecraft:the_nether" }
+					],
+					"rewards": [
+						{ "type": "item", "item": "minecraft:golden_carrot", "count": 2, "random_bonus": 2 },
+						{ "type": "toast", "description": "You reached the Nether!" }
+					]
+				},
+				{
+					"id": "fortress_find",
+					"dependencies": ["nether_visit"],
+					"description": ["TODO:examplemod.fortress_find.desc"],
+					"tasks": [
+						{ "type": "structure", "structure": "minecraft:fortress" }
+					],
+					"rewards": [
+						{ "type": "command", "command": "/give @p examplemod:fortress_key 1", "permission_level": 2 }
+					]
+				},
+				{
+					"id": "explore_biome",
+					"title": "Into the Crimson Forest",
+					"subtitle": "Find the red forest",
+					"dependencies": ["nether_visit"],
+					"description": ["TODO:examplemod.explore_biome.desc"],
+					"tasks": [
+						{ "type": "biome", "biome": "minecraft:crimson_forest" }
+					],
+					"rewards": [
+						{ "type": "xp", "xp": 75 }
+					]
+				},
+				{
+					"id": "basics_done",
+					"dependencies": ["smelting", "tools", "mob_kills", "beast_stats", "advancement_hunter", "lava_bucket", "altar_energy"],
+					"description": ["TODO:examplemod.basics_done.desc"],
+					"tasks": [
+						{ "type": "checkmark", "title": "Finish the basics" }
+					],
+					"rewards": [
+						{ "type": "all_table", "table": "starter_kit" },
+						{ "type": "custom" }
+					],
+					"tables": [
+						{
+							"name": "starter_kit",
+							"title": "Starter Kit",
+							"loot_size": 3,
+							"empty_weight": 0,
+							"icon": "minecraft:bundle",
+							"rewards": [
+								{ "type": "item", "item": "minecraft:bread", "count": 8, "weight": 10 },
+								{ "type": "item", "item": "minecraft:torch", "count": 16, "weight": 10 },
+								{ "type": "item", "item": "examplemod:ore_ingot", "count": 6, "random_bonus": 4, "weight": 5 }
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"filename": "examplemod_machines",
+			"number": 2,
+			"title": "Example Mod: Machines",
+			"subtitle": "Ore doubling and automation",
+			"group_title": "EXAMPLE MOD",
+			"icon": "examplemod:machine_frame",
+			"default_quest_shape": "square",
+			"hide_dependency_lines": false,
+			"tables": [
+				{
+					"name": "tools",
+					"title": "Tool Cache",
+					"use_title": true,
+					"icon": "minecraft:chest",
+					"loot_size": 2,
+					"empty_weight": 10,
+					"rewards": [
+						{ "type": "item", "item": "minecraft:diamond", "count": 1, "random_bonus": 1, "weight": 2 },
+						{ "type": "item", "item": "minecraft:iron_ingot", "count": 4, "random_bonus": 2, "weight": 8 },
+						{ "type": "item", "item": "minecraft:gold_ingot", "count": 3, "random_bonus": 2, "weight": 6 }
+					]
+				}
+			],
+			"quests": [
+				{
+					"id": "machine_frame",
+					"dependencies": ["tools", "smelting"],
+					"description": ["TODO:examplemod.machine_frame.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:machine_frame", "count": 1 }, "count": 4 }
+					],
+					"rewards": [
+						{ "type": "xp", "xp": 100 }
+					]
+				},
+				{
+					"id": "ore_doubler",
+					"dependencies": ["machine_frame", "lava_bucket"],
+					"description": ["TODO:examplemod.ore_doubler.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:ore_doubler", "count": 1 } },
+						{ "type": "stat", "stat": "minecraft:custom", "value": 50 }
+					],
+					"rewards": [
+						{ "type": "item", "item": "examplemod:ore_doubler", "count": 1 },
+						{ "type": "xp", "xp": 50 }
+					]
+				},
+				{
+					"id": "auto_hammer",
+					"dependencies": ["ore_doubler"],
+					"description": ["TODO:examplemod.auto_hammer.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:auto_hammer", "count": 1 } }
+					],
+					"rewards": [
+						{ "type": "random", "table": "tools", "exclude_from_claim_all": true }
+					]
+				},
+				{
+					"id": "capacitor",
+					"dependencies": ["machine_frame"],
+					"description": ["TODO:examplemod.capacitor.desc"],
+					"tasks": [
+						{ "type": "item", "item": { "id": "examplemod:capacitor", "count": 1 }, "count": 8 }
+					],
+					"rewards": [
+						{ "type": "item", "item": "minecraft:redstone", "count": 16, "random_bonus": 16 }
+					]
+				},
+				{
+					"id": "power_plant",
+					"dependencies": ["capacitor", "lava_bucket"],
+					"description": ["TODO:examplemod.power_plant.desc"],
+					"tasks": [
+						{ "type": "energy", "value": 50000 }
+					],
+					"rewards": [
+						{ "type": "xp_levels", "xp_levels": 5 }
+					]
+				},
+				{
+					"id": "loc_farmland",
+					"dependencies": ["ore_sample"],
+					"description": ["TODO:examplemod.loc_farmland.desc"],
+					"tasks": [
+						{ "type": "location", "dimension": "minecraft:overworld", "position": [100, 64, -200], "radius": 10 }
+					],
+					"rewards": [
+						{ "type": "item", "item": "minecraft:bread", "count": 5 }
+					]
+				},
+				{
+					"id": "machine_mastery",
+					"dependencies": ["ore_doubler", "power_plant"],
+					"description": ["TODO:examplemod.machine_mastery.desc"],
+					"tasks": [
+						{ "type": "advancement", "advancement": "examplemod:master_machinist" }
+					],
+					"rewards": [
+						{ "type": "toast", "description": "Master machinist!" },
+						{ "type": "item", "item": "examplemod:machine_frame", "count": 8, "random_bonus": 4 }
+					]
+				},
+				{
+					"id": "finale",
+					"shape": "gear",
+					"size": 2.0,
+					"dependencies": ["machine_mastery", "auto_hammer"],
+					"description": ["TODO:examplemod.finale.desc"],
+					"tasks": [
+						{ "type": "checkmark", "title": "Automate everything" }
+					],
+					"rewards": [
+						{ "type": "choice", "table": "tools" },
+						{ "type": "item", "item": { "id": "minecraft:nether_star", "count": 1 }, "team_reward": true },
+						{ "type": "stage", "stage": "examplemod_machines_complete", "add": true }
+					]
+				}
+			]
+		}
+	]
+}
