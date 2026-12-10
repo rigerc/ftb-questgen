@@ -5,6 +5,8 @@
 	chapter.7B70020200000001.chapter_subtitle: ["Ore doubling and automation"]
 	chapter.7B70020200000001.title: "Example Mod: Machines"
 	chapter_group.1A1A1A1A1A1A1A1A.title: "GETTING STARTED"
+	chapter_group.7B70000100000001.title: "EXAMPLE MOD"
+	chapter_group.7B70000100000002.title: "EXAMPLE MOD"
 	quest.1C1C1C1C1C1C1C1C.title: "Start"
 	quest.7B70010300010000.quest_desc: ["TODO:examplemod.ore_sample.desc"]
 	quest.7B70010300010000.quest_subtitle: "Craft or collect: Raw Ore"
