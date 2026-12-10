@@ -1,0 +1,43 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: "heptagon"
+	filename: "fixture_mod_progression"
+	group: "34F1B7C3160235EB"
+	icon: "minecraft:stone"
+	id: "06F1298A9D324538"
+	order_index: 1
+	quests: [
+		{
+			description: ["&7inline text that must move to lang"]
+			id: "735E58083A7BF2F2"
+			rewards: []
+			tasks: [{
+					id: "4E53AF32208B521B"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["735E58083A7BF2F2"]
+			id: "3F7A6B005F22C8B3"
+			tasks: [{
+					id: "056F2A3452D61D3B"
+					item: "minecraft:stone"
+					type: "item"
+				}]
+			x: 1.0d
+			y: 0.0d
+		}
+		{
+			id: "21B16D5CD628A5E9"
+			tasks: [{
+					id: "287B836BD5D07103"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["&7fixture chapter"]
+}

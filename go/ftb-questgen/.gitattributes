@@ -1,0 +1,3 @@
+# Golden books are byte-exact: a checkout must never convert their line endings.
+*.snbt -text
+*.snbt diff
