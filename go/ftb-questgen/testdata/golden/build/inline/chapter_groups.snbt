@@ -1,0 +1,14 @@
+{
+	chapter_groups: [
+		{
+			id: "7B70000100000001"
+			order_index: 1
+			title: "EXAMPLE MOD"
+		}
+		{
+			id: "7B70000100000002"
+			order_index: 2
+			title: "EXAMPLE MOD"
+		}
+	]
+}

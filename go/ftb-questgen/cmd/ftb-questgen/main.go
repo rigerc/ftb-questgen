@@ -27,7 +27,8 @@ Commands:
   version                     print the build version
   doctor                      report environment and spec/toolchain probes
   spec check <spec.json>      validate a quest spec against a pack's mods
-  build      <spec.json>      emit a donor book (chapters/, lang/, groups)
+  build      --spec <file>    emit a donor book (chapters/, lang/, groups)
+             --out <dir>      [--format auto|1.21|1.20] [--module 0x70]
   scan       <mods-dir>       index items, recipes and tags from mod jars
   lint       <book-dir>       offline SNBT rules (R1-R13)
   layout     <book-dir>       offline geometry gate (overlap/orphan/bounds)
@@ -52,7 +53,9 @@ func main() {
 		fmt.Print(usage)
 	case "doctor":
 		doctor()
-	case "spec", "build", "scan", "lint", "layout", "merge", "verify":
+	case "build":
+		buildCmd(args)
+	case "spec", "scan", "lint", "layout", "merge", "verify":
 		sub := ""
 		if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 			sub = args[0]

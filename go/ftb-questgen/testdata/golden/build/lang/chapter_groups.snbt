@@ -1,0 +1,12 @@
+{
+	chapter_groups: [
+		{
+			id: "7B70000100000001"
+			order_index: 1
+		}
+		{
+			id: "7B70000100000002"
+			order_index: 2
+		}
+	]
+}

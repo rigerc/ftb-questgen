@@ -110,3 +110,13 @@ func NewDouble(f float64) Scalar {
 	}
 	return Scalar{Kind: KindDouble, Raw: s + "d"}
 }
+
+// NewFloat returns a float scalar (suffix f), as FTB writes reward-table
+// entry weights (`weight: 15.0f`).
+func NewFloat(f float64) Scalar {
+	s := strconv.FormatFloat(f, 'g', -1, 32)
+	if !strings.ContainsAny(s, ".eE") {
+		s += ".0"
+	}
+	return Scalar{Kind: KindFloat, Raw: s + "f"}
+}
