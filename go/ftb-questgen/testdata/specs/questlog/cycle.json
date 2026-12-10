@@ -1,0 +1,29 @@
+{
+	"target": "questlog",
+	"chapters": [
+		{
+			"filename": "alpha",
+			"name": "Alpha",
+			"quests": [
+				{
+					"id": "one",
+					"title": "One",
+					"dependencies": ["two"],
+					"objectives": [{"type": "questlog:read"}]
+				}
+			]
+		},
+		{
+			"filename": "beta",
+			"name": "Beta",
+			"quests": [
+				{
+					"id": "two",
+					"title": "Two",
+					"dependencies": ["one"],
+					"objectives": [{"type": "questlog:read"}]
+				}
+			]
+		}
+	]
+}

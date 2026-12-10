@@ -1,0 +1,34 @@
+{
+  "title": "First Blood",
+  "objectives": [
+    {
+      "type": "questlog:entity_kill",
+      "required_amount": 5,
+      "entity": "minecraft:zombie"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "questlog:random",
+      "entries": [
+        {
+          "weight": 0.5,
+          "reward": {
+            "type": "questlog:item",
+            "item": "minecraft:bread"
+          }
+        },
+        {
+          "reward": {
+            "type": "questlog:experience",
+            "experience": 5
+          }
+        }
+      ]
+    }
+  ],
+  "sort_order": 2000,
+  "chapter": "questlog:combat",
+  "repeatable": true,
+  "global": false
+}

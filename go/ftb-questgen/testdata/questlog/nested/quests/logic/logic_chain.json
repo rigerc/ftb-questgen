@@ -1,0 +1,68 @@
+{
+  "title": "Logic Chain",
+  "objectives": [
+    {
+      "type": "questlog:and",
+      "objectives": [
+        {
+          "type": "questlog:or",
+          "objectives": [
+            {
+              "type": "questlog:item_obtain",
+              "item": "minecraft:apple"
+            },
+            {
+              "type": "questlog:block_mine",
+              "block": "#minecraft:logs",
+              "required_amount": 4
+            }
+          ]
+        },
+        {
+          "type": "questlog:not",
+          "objective": {
+            "type": "questlog:visit_dimension",
+            "dimension": "minecraft:the_nether"
+          }
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "questlog:choice",
+      "choices": [
+        {
+          "type": "questlog:random",
+          "entries": [
+            {
+              "weight": 1,
+              "reward": {
+                "type": "questlog:item",
+                "item": {
+                  "id": "minecraft:diamond",
+                  "count": 2
+                }
+              }
+            },
+            {
+              "weight": 2,
+              "reward": {
+                "type": "questlog:experience",
+                "experience": 5,
+                "levels": true
+              }
+            }
+          ]
+        },
+        {
+          "type": "questlog:loot_table",
+          "loot_table": "minecraft:chests/simple_dungeon"
+        }
+      ],
+      "pick_count": 2
+    }
+  ],
+  "sort_order": 1000,
+  "chapter": "questlog:logic"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Create",
+  "icon": {
+    "item": "create:cogwheel"
+  },
+  "order": 1,
+  "default_chapter": true
+}

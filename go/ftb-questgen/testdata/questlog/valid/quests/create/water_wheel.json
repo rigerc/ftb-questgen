@@ -1,0 +1,43 @@
+{
+  "title": "Water Wheel",
+  "requirements": [
+    {
+      "type": "questlog:quest_complete",
+      "quest": "questlog:create/cogwheels"
+    }
+  ],
+  "objectives": [
+    {
+      "type": "questlog:item_craft",
+      "item": "create:water_wheel"
+    },
+    {
+      "type": "questlog:quest_complete",
+      "quest": "questlog:create/cogwheels"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "questlog:choice",
+      "choices": [
+        {
+          "type": "questlog:item",
+          "item": "minecraft:iron_ingot",
+          "count": 4
+        },
+        {
+          "type": "questlog:command",
+          "command": "/say nice"
+        }
+      ],
+      "pick_count": 1
+    }
+  ],
+  "sort_order": 1001,
+  "chapter": "questlog:create",
+  "include_in_main": true,
+  "hidden": false,
+  "toast_on_unlock": true,
+  "toast_on_complete": true,
+  "show_popup_on_unlock": false
+}

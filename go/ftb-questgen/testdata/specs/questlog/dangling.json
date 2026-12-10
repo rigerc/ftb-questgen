@@ -1,0 +1,17 @@
+{
+	"target": "questlog",
+	"chapters": [
+		{
+			"filename": "create",
+			"name": "Create",
+			"quests": [
+				{
+					"id": "start",
+					"title": "Start",
+					"dependencies": ["ghost"],
+					"objectives": [{"type": "questlog:read"}]
+				}
+			]
+		}
+	]
+}

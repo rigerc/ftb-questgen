@@ -1,0 +1,29 @@
+{
+  "title": "Cogwheels",
+  "description": [
+    "Make your first cogwheel."
+  ],
+  "objectives": [
+    {
+      "type": "questlog:item_obtain",
+      "required_amount": 2,
+      "item": "create:cogwheel"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "questlog:item",
+      "item": "create:cogwheel",
+      "count": 2
+    },
+    {
+      "type": "questlog:experience",
+      "experience": 10
+    }
+  ],
+  "sort_order": 1000,
+  "icon": {
+    "item": "create:cogwheel"
+  },
+  "chapter": "questlog:create"
+}
