@@ -50,9 +50,6 @@ type lintState struct {
 	// object id -> owning chapter filename; non-task, non-image objects
 	// (chapter ids, quests, quest_links, unknowns). Python's `ids` dict.
 	objIDs map[string]string
-	// task/reward ids (objects with a quoted `type` field). Python's
-	// `tasklike` sets.
-	taskIDs map[string]bool
 	// quest-level dependency edges, for R2 and R6.
 	edges []depEdge
 	// group ids from chapter_groups.snbt (valid 16-hex only, as the
@@ -89,7 +86,6 @@ func (st *lintState) lint() {
 
 	st.chapterIDs = map[string]string{}
 	st.objIDs = map[string]string{}
-	st.taskIDs = map[string]bool{}
 
 	// --- per-chapter pass: R4, R1, dependency edges ----------------------
 	for _, c := range b.Chapters {
@@ -209,7 +205,6 @@ func (st *lintState) lintChapter(c book.Chapter) {
 		}
 		if comp != c.Doc() {
 			if _, isTask := quotedField(comp, "type"); isTask {
-				st.taskIDs[id] = true
 				if !validID(id) {
 					st.add(Finding{Rule: R1, Severity: Hard, File: name,
 						Message:  fmt.Sprintf("invalid task/reward id %q", id),
