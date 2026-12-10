@@ -1,0 +1,5 @@
+# Source and fixtures are byte-sensitive: never let a checkout rewrite line endings.
+* text=auto eol=lf
+*.snbt -text
+*.sh   text eol=lf
+*.bat  text eol=crlf

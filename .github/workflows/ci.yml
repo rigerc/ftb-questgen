@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: pip install ruff==0.17.6
+      - run: ruff check skill
+      - run: python3 skill/scripts/selftest.py --tier all
+
+  go:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/ftb-questgen/go.mod
+      - working-directory: go/ftb-questgen
+        run: go vet ./...
+      - working-directory: go/ftb-questgen
+        run: go test ./...
+
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: gofmt is clean
+        run: test -z "$(gofmt -l go/ftb-questgen)"
+      - name: no shell-outs in Go
+        run: "! grep -rn '\"os/exec\"' go/ftb-questgen"
+      - name: cross-compile (no cgo)
+        run: make cross
+      - name: tests leave the tree clean
+        run: |
+          python3 skill/scripts/selftest.py > /dev/null
+          git status --porcelain --untracked-files=no
+          test -z "$(git status --porcelain --untracked-files=no)"

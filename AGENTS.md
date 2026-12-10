@@ -9,7 +9,7 @@ Two halves, different languages, different rules:
 |---|---|---|
 | `skill/` | Python 3.13 | working tool — 98 offline checks |
 | `go/ftb-questgen/` | Go 1.27 | rewrite, M0 skeleton |
-| `plans/` | markdown | why the skill looks like this |
+| `docs/` | markdown | why the skill looks like this |
 | `go/ftb-questgen/PLAN.md` | markdown | the rewrite's M0–M9 spec |
 
 ## Commands
@@ -70,8 +70,8 @@ either core path.
 - **Reproduce before fixing.** Add a fixture (`skill/scripts/tests/fixtures/`,
   `go/ftb-questgen/testdata/`) and a failing check first. 98 checks exist because most of the
   real bugs were invisible to "looks fine".
-- **Read the plans before redesigning.** `plans/questgen-skill-fixes.md` records the defects
-  that shaped the current design; `plans/questgen-slim-plan.md` records what was deliberately
+- **Read the plans before redesigning.** `docs/questgen-skill-fixes.md` records the defects
+  that shaped the current design; `docs/questgen-slim-plan.md` records what was deliberately
   cut; `go/ftb-questgen/PLAN.md` §1 lists the pinned upstream sources and the facts they
   settle. Do not re-derive those facts from memory.
 - **When the format is in question**, read the pinned `FTB-Quests` tag (`v2101.1.40` for

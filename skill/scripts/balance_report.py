@@ -30,7 +30,6 @@ Exit 0 = report produced (flags or not), 1 = no chapters found, 2 = usage.
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
 import sys

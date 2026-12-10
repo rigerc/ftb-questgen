@@ -119,7 +119,10 @@ def resolve_book(book: Path, existing: set[str], craftable: set[str]) -> dict:
                     cm = re.match(r"count:\s*(\d+)", rest)
                     if cm:
                         rest_count = cm.group(1)
-                out.append(f'{m.group(1)}item: {{ id: "{target}" }}')
+                inner = f'id: "{target}"'
+                if rest_count:
+                    inner = f"count: {rest_count}, " + inner
+                out.append(f"{m.group(1)}item: {{ {inner} }}")
                 stats["fixed"] += 1
                 i += 1
                 continue

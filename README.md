@@ -2,6 +2,8 @@
 
 # ftb-questgen
 
+[![ci](https://github.com/rigerc/ftb-questgen/actions/workflows/ci.yml/badge.svg)](https://github.com/rigerc/ftb-questgen/actions/workflows/ci.yml)
+
 Generate one mod's questline for FTB Quests, merge it into an existing book, and gate the
 result offline — plus the Go rewrite that turns that workflow into a single static binary.
 
@@ -21,7 +23,7 @@ skill/                     QuestGen skill source (canonical)
   scripts/                 generate, merge, lint, layout, verify, balance, selftest
   scripts/tests/           fixtures + golden output for the Python suite
 go/ftb-questgen/           Go module (cmd/, PLAN.md, Makefile)
-plans/                     why the skill looks like this; slim plan; MCP plan
+docs/                      why the skill looks like this; slim plan; MCP plan
 tools/dev.sh               run both test suites
 ```
 
@@ -93,7 +95,9 @@ the two drift.
 Reference sources for the format are pinned: `FTBTeam/FTB-Quests` at `v2101.1.40` (1.21.1) and
 `v2001.4.22` (1.20.1). The skill vendors AutoQuestGen (MIT) via `skill/scripts/bootstrap.sh`.
 
-## Credits
+## License
 
-Created in [T3 Code](https://t3.codes). Upstream projects (AutoQuestGen, FTB Quests,
+MIT — see [LICENSE](LICENSE). Upstream projects (AutoQuestGen, FTB Quests,
 ftbquests-visual-mcp) keep their own licenses.
+
+Created in [T3 Code](https://t3.codes).

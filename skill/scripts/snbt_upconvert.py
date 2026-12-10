@@ -71,7 +71,6 @@ def scan_chapter(path: Path) -> tuple[dict, list[str]]:
     lines = text.splitlines(keepends=False)
     lang: dict[str, str] = {}
     drop = set()  # line indexes to remove
-    replace: dict[int, str] = {}
 
     # ---- chapter-level fields (indent 1) ----
     chapter_id = next(

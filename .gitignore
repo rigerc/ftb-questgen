@@ -1,0 +1,19 @@
+# build / release output
+bin/
+dist/
+go/ftb-questgen/ftb-questgen
+*.test
+
+# python
+__pycache__/
+*.pyc
+.venv/
+work/
+
+# T3 Code runtime (contains a confirmation secret)
+logs/
+
+# local environment (copy tools/env.example.sh -> tools/env.sh)
+tools/env.sh
+
+.DS_Store

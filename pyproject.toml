@@ -1,0 +1,9 @@
+# Tooling only — the skill runs from source with no install step.
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+# Syntax errors, undefined names, unused imports/variables. The scripts are
+# intentionally regex-heavy; style rules are not the point.
+select = ["E9", "F"]

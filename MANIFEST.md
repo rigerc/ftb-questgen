@@ -14,7 +14,7 @@
   `references/` (snbt-format, tasks-and-rewards, styling).
 - `go/ftb-questgen/` — go.mod, cmd/, PLAN.md, README.md, Makefile, .gitattributes,
   .gitignore.
-- `plans/` — questgen-skill-fixes.md, questgen-slim-plan.md, questgen-mcp-plan.md.
+- `docs/` — questgen-skill-fixes.md, questgen-slim-plan.md, questgen-mcp-plan.md.
 - `tools/dev.sh` — runs the Python suite and the Go build/vet/test/cross.
 
 ## Excluded
