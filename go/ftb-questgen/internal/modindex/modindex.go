@@ -230,6 +230,15 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
+// errNoFilename marks a file that parsed but carries no filename key: it
+// names no mod file. The two consumers treat it differently, deliberately:
+// Load surfaces it as a per-file error (no silent success — Load answers
+// "what does this index say"), while the pack adapter (packreader.go) maps
+// it to pack's empty-FileName "not a mod entry" skip (the adapter answers
+// "which mods does this index list", and a TOML that names no jar is
+// simply not a mod entry there).
+var errNoFilename = errors.New("missing required key \"filename\"")
+
 // parseEntry turns one metadata file into an Entry. Every known field is
 // type-checked (wrong type is an error, never a silent skip); unknown keys
 // are ignored (package comment). Errors quote the offending key and its
@@ -243,7 +252,7 @@ func parseEntry(file string, data []byte) (Entry, error) {
 
 	v, ok := tbl.Get("filename")
 	if !ok {
-		return Entry{}, errors.New("missing required key \"filename\"")
+		return Entry{}, errNoFilename
 	}
 	if v.Kind != toml.KindString {
 		return Entry{}, fmt.Errorf("key \"filename\": %s, line %d: want string", v.Kind, v.Line)

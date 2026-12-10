@@ -29,5 +29,9 @@
 //
 // Per-mod TOML metadata (Prism's mods/.index, packwiz packs) is parsed by
 // internal/modindex, which plugs into Scan through the IndexReader
-// interface. This package never parses TOML itself.
+// interface: modindex.PackReader is the adapter (modindex imports this
+// package, never the reverse). This package never parses TOML itself; the
+// walked metadata directory defaults to the reader's DirName() and can be
+// overridden per scan with WithIndexDir (packwiz pack roots keep their
+// .toml files directly in mods/).
 package pack
