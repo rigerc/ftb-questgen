@@ -1,0 +1,23 @@
+{
+  "name": "CF Instance Fixture",
+  "gameVersion": "1.20.1",
+  "baseModLoader": {
+    "name": "Forge",
+    "minecraftVersion": "1.20.1",
+    "mavenVersionString": "47.3.0"
+  },
+  "installedAddons": [
+    {
+      "addonID": 238222,
+      "fileID": 5107415,
+      "name": "Just Enough Items (JEI)",
+      "fileName": "jei-1.20.1-forge-15.3.0.4.jar"
+    },
+    {
+      "addonID": 250398,
+      "fileID": 4962400,
+      "name": "Torchmaster",
+      "fileName": "torchmaster-3.3.1.jar"
+    }
+  ]
+}

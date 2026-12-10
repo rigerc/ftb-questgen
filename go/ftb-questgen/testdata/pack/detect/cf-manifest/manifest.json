@@ -1,0 +1,18 @@
+{
+  "manifestType": "minecraftModpack",
+  "manifestVersion": 1,
+  "name": "CF Manifest Fixture",
+  "mcVersion": "1.21.1",
+  "files": [
+    {
+      "projectID": 238222,
+      "fileID": 5107415,
+      "required": true
+    },
+    {
+      "projectID": 250398,
+      "fileID": 4962400,
+      "required": true
+    }
+  ]
+}

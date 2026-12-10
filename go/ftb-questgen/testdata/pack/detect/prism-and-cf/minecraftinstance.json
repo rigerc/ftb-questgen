@@ -1,0 +1,12 @@
+{
+  "name": "CF Instance Inside Prism Root",
+  "gameVersion": "1.20.1",
+  "installedAddons": [
+    {
+      "addonID": 250398,
+      "fileID": 4962400,
+      "name": "Torchmaster",
+      "fileName": "torchmaster-3.3.1.jar"
+    }
+  ]
+}

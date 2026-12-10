@@ -1,0 +1,2 @@
+filename = "broken-metadata.jar"
+<<< this line is not TOML
