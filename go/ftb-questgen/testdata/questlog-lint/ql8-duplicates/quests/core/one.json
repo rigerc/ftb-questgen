@@ -1,0 +1,10 @@
+{
+  "title": "Twin",
+  "chapter": "questlog:core",
+  "sort_order": 7,
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

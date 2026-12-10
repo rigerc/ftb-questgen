@@ -1,0 +1,11 @@
+{
+  "title": "Zero",
+  "chapter": "questlog:core",
+  "objectives": [
+    {
+      "type": "questlog:item_obtain",
+      "item": "minecraft:apple",
+      "required_amount": 0
+    }
+  ]
+}

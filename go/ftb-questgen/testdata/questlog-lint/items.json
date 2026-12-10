@@ -1,0 +1,11 @@
+{
+  "_comment": "QL4 fixture manifest: only minecraft:apple exists.",
+  "namespaces": {
+    "minecraft": {
+      "count": 1,
+      "items": [
+        "minecraft:apple"
+      ]
+    }
+  }
+}

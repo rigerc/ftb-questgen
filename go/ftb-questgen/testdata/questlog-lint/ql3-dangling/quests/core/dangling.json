@@ -1,0 +1,15 @@
+{
+  "title": "Dangling",
+  "chapter": "questlog:core",
+  "requirements": [
+    {
+      "type": "questlog:quest_complete",
+      "quest": "questlog:core/missing"
+    }
+  ],
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

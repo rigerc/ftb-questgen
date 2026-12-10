@@ -1,0 +1,10 @@
+{
+  "title": "Missing Item",
+  "chapter": "questlog:core",
+  "objectives": [
+    {
+      "type": "questlog:item_obtain",
+      "item": "minecraft:not_in_manifest"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "B",
+  "chapter": "questlog:core",
+  "requirements": [
+    {
+      "type": "questlog:quest_complete",
+      "quest": "questlog:core/a"
+    }
+  ],
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}

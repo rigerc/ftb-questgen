@@ -1,0 +1,15 @@
+{
+  "title": "At E",
+  "chapter": "questlog:core",
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "questlog:command",
+      "command": "/kill @e[type=zombie]"
+    }
+  ]
+}

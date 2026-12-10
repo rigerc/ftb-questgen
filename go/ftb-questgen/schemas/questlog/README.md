@@ -43,38 +43,25 @@ Why this one, per the vetting bar:
   tree of typed `ErrorKind`s (`kind.Required`, `kind.Type`, `kind.Minimum`,
   `kind.Const`, …) with instance locations — QL gates turn them into findings with
   `file: json-pointer` provenance instead of string-matching.
-- **Offline**: compile from file paths (`Compiler.Compile("schemas/questlog/quest.json")`);
-  relative refs between the five files resolve against the compile location. Metaschemas
-  for supported drafts are bundled — *verify offline at adoption with a test that runs
-  with the network disabled* (AGENTS.md boundary); the `$schema` URLs must never be
-  fetched.
+- **Offline**: the five documents are embedded with `go:embed` (`schemas/questlog/schemas.go`)
+  and compiled under the virtual base `file:///ftb-questgen/schemas/questlog/`, so relative
+  refs between them resolve exactly as they would from file paths, on every host and from
+  any working directory. `internal/gates` installs a loader that serves only those five
+  names: a `$schema`/`$ref` that tries to leave the set — including one that would hit the
+  network — is refused, not fetched. Metaschemas for supported drafts are bundled by the
+  library; `TestQuestlogSchemaCompileIsOffline` runs compile+validate with a failing
+  `http.RoundTripper` installed (AGENTS.md boundary).
 - `jsonschema.UnmarshalJSON` preserves integer precision (`json.Number`) — required for
   `sort_order` and coordinate fields.
 
-## Lint wiring (Q5 sketch)
+## Lint wiring (Q5)
 
-```go
-// internal/gates/questlog.go
-import jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
-
-var qlSchemas = map[string]*jsonschema.Schema{ /* compiled once per process, by file kind */ }
-
-func qlSchemaCheck(f string, doc any, add func(gates.Finding)) {
-    kind := qlFileKind(f) // quests/*.json → quest.json; chapters/*.json → chapter.json
-    if err := qlSchemas[kind].Validate(doc); err != nil {
-        var verr *jsonschema.ValidationError
-        if errors.As(err, &verr) {
-            for _, c := range verr.Causes { // flatten the cause tree
-                add(gates.Finding{
-                    Rule: "QL2", Severity: gates.SevError,
-                    File: f, Where: "/" + strings.Join(verr.InstanceLocation, "/"),
-                    Msg: describe(c), // render ErrorKind without the URL noise
-                })
-            }
-        }
-    }
-}
-```
+`internal/gates/questlog.go` compiles `quest.json` and `chapter.json` once per
+process (strict and loose variants), validates every `quests/**.json` and
+`chapters/**.json`, and flattens the `*jsonschema.ValidationError` cause tree
+into QL2 findings: JSON-pointer provenance rides in the message, and
+combinator branches that only failed on their `type` discriminator are pruned
+so one bad field reads as one finding, not 29 pattern messages.
 
 QL2 (registry conformance) is the schema's job; QL1/QL3–QL10 stay hand-rolled
 (`gates/questlog.go`) — they need cross-file state (reference resolution, cycles,
@@ -84,7 +71,7 @@ impossible by construction while QL2 delegates to the compiled schema; the refer
 
 ## Loose mode
 
-`lint --target questlog --loose` swaps `quest.json`'s strict
+`lint --target questlog --questlog-loose` swaps `quest.json`'s strict
 `unevaluatedProperties: false` for a permissive root, for third-party files the pinned
 schema predates (the in-game editor round-trips the documented field set — verified in
 `QuestEditSavePacket` — so the default is strict).

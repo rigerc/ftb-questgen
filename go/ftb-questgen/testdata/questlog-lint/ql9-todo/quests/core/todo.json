@@ -1,0 +1,12 @@
+{
+  "title": "TODO:polish",
+  "chapter": "questlog:core",
+  "description": [
+    "TODO:write the flavour text"
+  ],
+  "objectives": [
+    {
+      "type": "questlog:unobtainable"
+    }
+  ]
+}
