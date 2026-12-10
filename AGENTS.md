@@ -88,7 +88,7 @@ Two halves, different languages, different rules:
 | path | language | state |
 |---|---|---|
 | `skill/` | Python 3.13 | working tool — 140 offline checks (after `skill/scripts/bootstrap.sh`, which fetches the vendored FUQ engine into gitignored `skill/work/`; a prebuilt checkout works via `QUESTGEN_FUQ`) |
-| `go/ftb-questgen/` | Go 1.27 | rewrite, M0 skeleton |
+| `go/ftb-questgen/` | Go 1.27 | rewrite — M1/M2 landed, M3+ in flight (see PLAN.md §7) |
 | `docs/` | markdown | why the skill looks like this |
 | `go/ftb-questgen/PLAN.md` | markdown | the rewrite's M0–M9 spec |
 
@@ -172,9 +172,11 @@ either core path.
 
 ## Where to start
 
-The Go rewrite's next step is **M1**: `internal/snbt` tokenizer/parser/writer plus
-`internal/book`, gated by a byte-identical parse → re-emit of a real CRLF book on Linux, macOS
-and Windows. Everything else in the plan depends on that parser being trustworthy.
+Ready work is tracked in `bd` (`bd ready`); the milestone map and each
+milestone's acceptance live in `go/ftb-questgen/PLAN.md` §7. M1
+(`internal/snbt`/`book`/`fsutil`) and M2 (`internal/ids`, `gates` R1–R13)
+have landed; the pack detection/scan foundation and the packwiz/Prism
+`.index` reader landed early alongside them.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 
