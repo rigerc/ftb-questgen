@@ -4,7 +4,14 @@ Every fixture book here must be traceable, and small. Record:
 
 | path | source | stripped |
 |---|---|---|
-| (none yet) | | |
+| `books/host-crlf/` | skill fixture `skill/scripts/tests/fixtures/host-crlf` — crafted host book, CRLF, synthetic `1A…` ids | all content synthetic |
+| `books/donor/` | skill fixture `skill/scripts/tests/fixtures/donor` — crafted LF donor book incl. a `table_id: 2492709722703021786L` reward | all content synthetic |
+| `books/merged/` | skill selftest golden `skill/scripts/tests/golden/merged` — merge output, CRLF; its `lang/en_us.snbt` carries the known stray-comma defect (preserved verbatim by the parser, not fixed here) | ids restamped by the merge tool |
+| `books/inline/` | crafted inline-style book (no lang dir, title/description in the chapter) | all content synthetic |
+| `books/case-collision/` | crafted from `books/host-crlf/chapters/welcome.snbt`: `Caps.snbt` + `caps.snbt` must fail to load | — |
+| `snbt/test_rt.snbt` | vendored qbedit study copy (MIT, gitignored) — Quantum Skies v0.7.0 `introduction` chapter, multi-line LF | none |
+| `snbt/test_rt2.snbt` | same chapter in qbedit's single-line form (no trailing newline, `\r` escapes inside strings) | none |
+| `snbt/edge_lf.snbt` / `snbt/edge_crlf.snbt` | crafted edge fixture: comments, escapes, unicode, number suffixes, empty containers, quoted keys, `-`/`#` no-id forms, trailing comma; identical content in LF and CRLF | all content synthetic |
 
 - **source**: pack + version, or the generator and seed that produced it.
 - **stripped**: what was removed (instance settings, `options.txt`, player data).
