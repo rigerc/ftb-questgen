@@ -20,11 +20,18 @@ func chapterText(c *spec.Chapter) style.Text {
 	if title == "" {
 		title = prettify(c.Filename)
 	}
+	// An untitled group renders blank in the sidebar (gates R18, hard) —
+	// the group takes the chapter's resolved title when the spec authors
+	// none, the same templating policy the chapter title itself follows.
+	groupTitle := c.GroupTitle
+	if groupTitle == "" {
+		groupTitle = title
+	}
 	var subtitle []string
 	if c.Subtitle != "" {
 		subtitle = []string{c.Subtitle}
 	}
-	text := style.Text{Title: title, Subtitle: subtitle, GroupTitle: c.GroupTitle}
+	text := style.Text{Title: title, Subtitle: subtitle, GroupTitle: groupTitle}
 	for _, q := range c.Quests {
 		text.Quests = append(text.Quests, questText(q))
 	}
