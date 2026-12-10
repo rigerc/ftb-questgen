@@ -138,7 +138,15 @@ func looksLikeBook(dir string) bool {
 	return false
 }
 
+// exitfFn is indirect so CLI tests can observe the exit code instead of
+// ending the test binary; production always uses realExitf.
+var exitfFn = realExitf
+
 func exitf(code int, format string, args ...any) {
+	exitfFn(code, format, args...)
+}
+
+func realExitf(code int, format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "ftb-questgen "+format+"\n", args...)
 	os.Exit(code)
 }

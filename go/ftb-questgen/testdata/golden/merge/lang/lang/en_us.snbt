@@ -1,0 +1,59 @@
+{
+	chapter.1B1B1B1B1B1B1B1B.title: "Welcome"
+	chapter.7B70010200000001.chapter_subtitle: ["Raw ore, tools and the first machines' prerequisites"]
+	chapter.7B70010200000001.title: "Example Mod: Basics"
+	chapter.7B70020200000001.chapter_subtitle: ["Ore doubling and automation"]
+	chapter.7B70020200000001.title: "Example Mod: Machines"
+	chapter_group.1A1A1A1A1A1A1A1A.title: "GETTING STARTED"
+	chapter_group.7B70000100000001.title: "EXAMPLE MOD"
+	chapter_group.7B70000100000002.title: "EXAMPLE MOD"
+	quest.1C1C1C1C1C1C1C1C.title: "Start"
+	quest.7B70010300010000.quest_desc: ["TODO:examplemod.ore_sample.desc"]
+	quest.7B70010300010000.quest_subtitle: "Craft or collect: Raw Ore"
+	quest.7B70010300010000.title: "Raw Ore"
+	quest.7B70010300020000.quest_desc: ["TODO:examplemod.smelting.desc"]
+	quest.7B70010300020000.quest_subtitle: "Craft or collect: Ore Ingot"
+	quest.7B70010300020000.title: "Ore Ingot"
+	quest.7B70010300030000.quest_desc: ["TODO:examplemod.tools.desc"]
+	quest.7B70010300030000.quest_subtitle: "Craft or collect: Ore Sword"
+	quest.7B70010300030000.title: "Ore Sword"
+	quest.7B70010300040000.quest_desc: ["TODO:examplemod.mob_kills.desc"]
+	quest.7B70010300040000.title: "Mob Kills"
+	quest.7B70010300050000.quest_desc: ["TODO:examplemod.beast_stats.desc"]
+	quest.7B70010300050000.title: "Beast Stats"
+	quest.7B70010300060000.quest_desc: ["TODO:examplemod.advancement_hunter.desc"]
+	quest.7B70010300060000.title: "Pearl Hunter"
+	quest.7B70010300070000.quest_desc: ["TODO:examplemod.lava_bucket.desc"]
+	quest.7B70010300070000.title: "Lava Bucket"
+	quest.7B70010300080000.quest_desc: ["TODO:examplemod.altar_energy.desc"]
+	quest.7B70010300080000.title: "Altar Energy"
+	quest.7B70010300090000.quest_desc: ["TODO:examplemod.nether_visit.desc"]
+	quest.7B70010300090000.title: "Nether Visit"
+	quest.7B700103000A0000.quest_desc: ["TODO:examplemod.fortress_find.desc"]
+	quest.7B700103000A0000.title: "Fortress Find"
+	quest.7B700103000B0000.quest_desc: ["TODO:examplemod.explore_biome.desc"]
+	quest.7B700103000B0000.quest_subtitle: "Find the red forest"
+	quest.7B700103000B0000.title: "Into the Crimson Forest"
+	quest.7B700103000C0000.quest_desc: ["TODO:examplemod.basics_done.desc"]
+	quest.7B700103000C0000.title: "Basics Done"
+	quest.7B70020300010000.quest_desc: ["TODO:examplemod.machine_frame.desc"]
+	quest.7B70020300010000.quest_subtitle: "Craft or collect: Machine Frame"
+	quest.7B70020300010000.title: "Machine Frame"
+	quest.7B70020300020000.quest_desc: ["TODO:examplemod.ore_doubler.desc"]
+	quest.7B70020300020000.quest_subtitle: "Craft or collect: Ore Doubler"
+	quest.7B70020300020000.title: "Ore Doubler"
+	quest.7B70020300030000.quest_desc: ["TODO:examplemod.auto_hammer.desc"]
+	quest.7B70020300030000.quest_subtitle: "Craft or collect: Auto Hammer"
+	quest.7B70020300030000.title: "Auto Hammer"
+	quest.7B70020300040000.quest_desc: ["TODO:examplemod.capacitor.desc"]
+	quest.7B70020300040000.quest_subtitle: "Craft or collect: Capacitor"
+	quest.7B70020300040000.title: "Capacitor"
+	quest.7B70020300050000.quest_desc: ["TODO:examplemod.power_plant.desc"]
+	quest.7B70020300050000.title: "Power Plant"
+	quest.7B70020300060000.quest_desc: ["TODO:examplemod.loc_farmland.desc"]
+	quest.7B70020300060000.title: "Loc Farmland"
+	quest.7B70020300070000.quest_desc: ["TODO:examplemod.machine_mastery.desc"]
+	quest.7B70020300070000.title: "Machine Mastery"
+	quest.7B70020300080000.quest_desc: ["TODO:examplemod.finale.desc"]
+	quest.7B70020300080000.title: "Finale"
+}

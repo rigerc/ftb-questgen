@@ -15,6 +15,20 @@ Every fixture book here must be traceable, and small. Record:
 | `snbt/test_rt2.snbt` | same chapter in qbedit's single-line form (no trailing newline, `\r` escapes inside strings) | none |
 | `snbt/edge_lf.snbt` / `snbt/edge_crlf.snbt` | crafted edge fixture: comments, escapes, unicode, number suffixes, empty containers, quoted keys, `-`/`#` no-id forms, trailing comma; identical content in LF and CRLF | all content synthetic |
 
+## merge/ fixtures (internal/merge, M5)
+
+Crafted small books exercising the merge semantics (PLAN §7 M5, rewards epic
+ftb-ques-4vq.4); all content synthetic. The host is CRLF so the merge's
+line-ending policy is observable; donors are LF, the form `build` writes.
+
+| path | covers |
+|---|---|
+| `merge/host-crlf-tables/` | CRLF target book with one reward table (`kit.snbt`, id `2297E2492DE046DA`, long `2492709722703021786`), group `1A1A…` titled `GETTING STARTED` in lang | all content synthetic |
+| `merge/donor-reuse/` | qid donor (module `0x72`): its `kit.snbt` carries the SAME id and SAME parsed content as the host's but different bytes (key order) — merge must reuse the host file; `orphan_crate.snbt` is referenced by nothing — dropped and reported | all content synthetic |
+| `merge/donor-collision/` | same donor shape, but `kit.snbt` differs in content (`loot_size: 2`) — merge hard-errors, never silently re-ids or overwrites | all content synthetic |
+| `merge/donor-group-reuse/` | qid donor (module `0x71`) whose group title `getting started!` matches the host's `GETTING STARTED` after normalization — the host group is reused, the donor group is not added | all content synthetic |
+| `merge/donor-foreign/` | non-scheme ids (`5C2B…`) — the seeded restamp path (`--seed`); its loot reward references the host kit table by long, which must still resolve (table ids are uids, never restamped) | all content synthetic |
+
 ## layout/ fixtures (internal/layout, M3)
 
 Single chapter files (the geometry gate runs per chapter); each was run
