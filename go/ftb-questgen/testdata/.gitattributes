@@ -1,0 +1,2 @@
+# Byte-sensitive fixtures: autocrlf must not rewrite line endings here.
+*.snbt -text

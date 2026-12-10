@@ -1,0 +1,36 @@
+# edge fixture: comments, escapes, suffixes, empty containers, no-id forms, trailing comma
+{
+	"key with spaces and dots.x": [ ]
+	empty_comp: {}
+	empty_spaced: { }
+	inline_comp: { a: 1, b: "two" }
+	big_long: 2492709722703021786L
+	neg_long: -1L
+	max_long: 9223372036854775807L
+	plain_int: 42
+	double: -0.75d
+	no_dot_double: 2d
+	float: 1.5f
+	truth: true
+	falsity: false
+	byte_bool: 1b
+	unquoted: item
+	dash_word: -
+	escaped: "tab\there\nnewline \"quoted\" \\ back"
+	literal_utf8: "é"
+	unicode_esc: "é"
+	no_id_dash: "-"
+	no_id_hash: "#7F"
+	min_width: 250
+	dependencies: ["151319FC99A91516" "1A1A1A1A1A1A1AA1"]
+	nested: [
+		{
+			id: "1A2B3C4D5E6F7788"
+			tasks: [{
+				id: "9F8E7D6C5B4A3210"
+				type: "checkmark"
+			}]
+		}
+	]
+	trailing: 1,
+}

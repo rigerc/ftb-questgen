@@ -1,6 +1,7 @@
 # ftb-questgen — implementation plan
 
-Status: **M0 skeleton** · target: FTB Quests for **1.20.1 (Forge)** and **1.21.1 (NeoForge)**
+Status: **M1 landed** (`internal/snbt` + `internal/book` + `internal/fsutil`) · target:
+FTB Quests for **1.20.1 (Forge)** and **1.21.1 (NeoForge)**
 · hosts: **Linux, macOS, Windows**
 
 A single static binary that generates one mod's questline as a **donor book**, merges it
@@ -137,7 +138,7 @@ What the pinned source settles, and what it corrected in the earlier plan:
      type-preserving round-trip. Fine for an editor that rewrites whole files; exactly the
      failure modes M1's acceptance (byte-identical re-emit, unquoted longs survive,
      unknown fields in order) exists to prevent. Its `snbt.peg` grammar and
-     `snbt/test_rt*.snbt` fixtures are M1 study material and future `testdata/` entries.
+     `snbt/test_rt*.snbt` fixtures are M1 study material; the fixtures now live in `testdata/snbt/`.
 
 ## 2. Goals
 
@@ -290,7 +291,7 @@ type ID uint64                                          // never built without P
 | # | scope | acceptance |
 |---|---|---|
 | **M0** | module, CLI surface, `version`, `doctor`, CI matrix, `.gitattributes` | `go build/vet` clean on linux+windows+darwin; `GOOS=windows CGO_ENABLED=0 go build` succeeds; unknown command exits 2 |
-| **M1** | `internal/snbt` + `internal/book` + `internal/fsutil` | parse every chapter of a real **CRLF** 26-chapter book and re-emit **byte-identical** on all three OSes; `-`/`#` ids tolerated; unquoted longs survive; case-collision fixture errors |
+| **M1** | `internal/snbt` + `internal/book` + `internal/fsutil` | parse every chapter of a real **CRLF** 26-chapter book and re-emit **byte-identical** on all three OSes; `-`/`#` ids tolerated; unquoted longs survive; case-collision fixture errors. Landed: trivia-preserving document model (every whitespace/comment/comma run stored verbatim, incl. file-level lead/trail trivia); round-trip goldens in `testdata/` (host-crlf, donor, merged, inline, qbedit `test_rt*.snbt`, edge LF+CRLF). The 26-chapter book itself is not committable; the largest real chapter here is qbedit's `test_rt.snbt` plus the CRLF fixture book. The parser also preserves the merged-book lang artifact's stray commas/comments verbatim. |
 | **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec` |
 | **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
 | **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; output lints and lays out clean; both style fixtures load |
