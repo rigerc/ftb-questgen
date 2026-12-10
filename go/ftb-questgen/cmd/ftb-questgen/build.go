@@ -47,7 +47,7 @@ in drafts and reported as R9 warnings.
 	}
 	if *specPath == "" || *outDir == "" {
 		fs.Usage()
-		os.Exit(2)
+		exitf(2, "flag misuse (see usage)")
 	}
 
 	// --- module ---------------------------------------------------------
@@ -139,8 +139,15 @@ func looksLikeBook(dir string) bool {
 }
 
 // exitfFn is indirect so CLI tests can observe the exit code instead of
-// ending the test binary; production always uses realExitf.
+// ending the test binary (merge's tests swap the whole exit path); exitHook
+// lets tests intercept the exit inside realExitf (M7's tests). Production
+// behavior is identical either way: the message goes to stderr, then the
+// process exits.
 var exitfFn = realExitf
+
+// exitHook is the indirection M7's CLI tests use to intercept process exits
+// (CI forbids subprocesses). Production leaves it nil.
+var exitHook func(code int)
 
 func exitf(code int, format string, args ...any) {
 	exitfFn(code, format, args...)
@@ -148,5 +155,8 @@ func exitf(code int, format string, args ...any) {
 
 func realExitf(code int, format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "ftb-questgen "+format+"\n", args...)
+	if exitHook != nil {
+		exitHook(code)
+	}
 	os.Exit(code)
 }

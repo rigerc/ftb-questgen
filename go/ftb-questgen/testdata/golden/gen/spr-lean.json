@@ -1,0 +1,170 @@
+{
+	"chapters": [
+		{
+			"filename": "spr",
+			"group_title": "SPR",
+			"icon": "spr:a",
+			"quests": [
+				{
+					"description": [
+						"TODO:spr.spr.a.description"
+					],
+					"icon": "spr:a",
+					"id": "spr.a",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 25
+						}
+					],
+					"subtitle": "Craft or collect: A",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "spr:a"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"description": [
+						"TODO:spr.spr.b.description"
+					],
+					"icon": "spr:b",
+					"id": "spr.b",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 25
+						}
+					],
+					"subtitle": "Craft or collect: B",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "spr:b"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"description": [
+						"TODO:spr.spr.c.description"
+					],
+					"icon": "spr:c",
+					"id": "spr.c",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 25
+						}
+					],
+					"subtitle": "Craft or collect: C",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "spr:c"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"spr.a"
+					],
+					"description": [
+						"TODO:spr.spr.d.description"
+					],
+					"icon": "spr:d",
+					"id": "spr.d",
+					"rewards": [
+						{
+							"count": 1,
+							"item": "spr:a",
+							"type": "item"
+						}
+					],
+					"subtitle": "Craft or collect: D",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "spr:d"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"spr.a"
+					],
+					"description": [
+						"TODO:spr.spr.e.description"
+					],
+					"icon": "spr:e",
+					"id": "spr.e",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 25
+						}
+					],
+					"subtitle": "Craft or collect: E",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "spr:e"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"spr.d",
+						"spr.e"
+					],
+					"description": [
+						"TODO:spr.spr.f.description"
+					],
+					"icon": "spr:f",
+					"id": "spr.f",
+					"rewards": [
+						{
+							"item": "spr:f",
+							"type": "item"
+						}
+					],
+					"subtitle": "Craft or collect: F",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "spr:f"
+							},
+							"type": "item"
+						}
+					]
+				}
+			],
+			"subtitle": "Drafted from the mod's own recipes",
+			"title": "Spr"
+		}
+	],
+	"module": 112,
+	"schema": "questgen-spec/1"
+}
