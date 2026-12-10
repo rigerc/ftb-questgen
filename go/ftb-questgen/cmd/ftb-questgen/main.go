@@ -30,11 +30,12 @@ Commands:
   build      --spec <file>    emit a donor book (chapters/, lang/, groups)
              --out <dir>      [--format auto|1.21|1.20] [--module 0x70]
   scan       <mods-dir>       index items, recipes and tags from mod jars
-  lint       <book-dir>       offline SNBT rules (R1-R13)
+  lint       <book-dir>       offline SNBT rules (R1-R20) [--strict] [--json]
   layout     <book-dir>       offline geometry gate (overlap/orphan/bounds)
   merge      <book> <donor>   merge donor chapters into a copy of <book>
               --out <dir>      [--chapter NAME] [--title REGEX] [--seed TEXT]
-  verify     <mc-dir>         compare the on-disk book with the loaded one
+  balance    <book-dir>       reward-balance report (report-only; --policy, --strict, --json)
+  verify     <book-dir>       disk vs loaded book, joined on filename [--payload, --json]
 
 Run "ftb-questgen <command> -h" for the flags of one command.
 `
@@ -58,7 +59,14 @@ func main() {
 		buildCmd(args)
 	case "merge":
 		mergeCmd(args)
-	case "spec", "scan", "lint", "layout", "verify":
+	// M8 subcommands (this worktree): lint gates wiring, balance, verify.
+	case "lint":
+		lintCmd(args)
+	case "balance":
+		balanceCmd(args)
+	case "verify":
+		verifyCmd(args)
+	case "spec", "scan", "layout":
 		sub := ""
 		if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 			sub = args[0]
