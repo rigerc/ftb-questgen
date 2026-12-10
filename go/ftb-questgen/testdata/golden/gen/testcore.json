@@ -1,0 +1,279 @@
+{
+	"chapters": [
+		{
+			"filename": "testcore",
+			"group_title": "TESTCORE",
+			"icon": "testcore:wrought_iron_ingot",
+			"number": 1,
+			"quests": [
+				{
+					"dependencies": [
+						"testcore.raw_iron_chunk"
+					],
+					"description": [
+						"TODO:testcore.testcore.wrought_iron_ingot.description"
+					],
+					"icon": "testcore:wrought_iron_ingot",
+					"id": "testcore.wrought_iron_ingot",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Smelt or cook: Wrought Iron Ingot",
+					"tasks": [
+						{
+							"consume_items": false,
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "testcore:wrought_iron_ingot"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"description": [
+						"TODO:testcore.minecraft.glass.description"
+					],
+					"icon": "minecraft:glass",
+					"id": "minecraft.glass",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Acquire: Glass",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "minecraft:glass"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"description": [
+						"TODO:testcore.minecraft.iron_ingot.description"
+					],
+					"icon": "minecraft:iron_ingot",
+					"id": "minecraft.iron_ingot",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Acquire: Iron Ingot",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "minecraft:iron_ingot"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"description": [
+						"TODO:testcore.minecraft.redstone.description"
+					],
+					"icon": "minecraft:redstone",
+					"id": "minecraft.redstone",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Acquire: Redstone",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "minecraft:redstone"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"testcore.raw_iron_chunk"
+					],
+					"description": [
+						"TODO:testcore.testcore.iron_dust.description"
+					],
+					"icon": "testcore:iron_dust",
+					"id": "testcore.iron_dust",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Craft or collect: Iron Dust",
+					"tasks": [
+						{
+							"count": 2,
+							"item": {
+								"count": 1,
+								"id": "testcore:iron_dust"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"description": [
+						"TODO:testcore.testcore.raw_iron_chunk.description"
+					],
+					"icon": "testcore:raw_iron_chunk",
+					"id": "testcore.raw_iron_chunk",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Acquire: Raw Iron Chunk",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "testcore:raw_iron_chunk"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"minecraft.iron_ingot",
+						"testcore.wrought_iron_ingot"
+					],
+					"description": [
+						"TODO:testcore.testcore.iron_plate.description"
+					],
+					"icon": "testcore:iron_plate",
+					"id": "testcore.iron_plate",
+					"rewards": [
+						{
+							"type": "xp",
+							"xp": 50
+						}
+					],
+					"subtitle": "Craft or collect: Iron Plate",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "testcore:iron_plate"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"testcore.iron_plate"
+					],
+					"description": [
+						"TODO:testcore.testcore.screw.description"
+					],
+					"icon": "testcore:screw",
+					"id": "testcore.screw",
+					"rewards": [
+						{
+							"item": "testcore:screw",
+							"type": "item"
+						}
+					],
+					"subtitle": "Craft or collect: Screw",
+					"tasks": [
+						{
+							"count": 3,
+							"item": {
+								"count": 1,
+								"id": "testcore:screw"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"minecraft.redstone",
+						"testcore.iron_plate"
+					],
+					"description": [
+						"TODO:testcore.testcore.machine_frame.description"
+					],
+					"icon": "testcore:machine_frame",
+					"id": "testcore.machine_frame",
+					"rewards": [
+						{
+							"item": "testcore:machine_frame",
+							"type": "item"
+						}
+					],
+					"subtitle": "Craft or collect: Machine Frame",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "testcore:machine_frame"
+							},
+							"type": "item"
+						}
+					]
+				},
+				{
+					"dependencies": [
+						"minecraft.glass",
+						"minecraft.redstone",
+						"testcore.iron_plate"
+					],
+					"description": [
+						"TODO:testcore.testcore.plate_press.description"
+					],
+					"icon": "testcore:plate_press",
+					"id": "testcore.plate_press",
+					"rewards": [
+						{
+							"item": "testcore:plate_press",
+							"type": "item"
+						}
+					],
+					"subtitle": "Craft or collect: Plate Press",
+					"tasks": [
+						{
+							"count": 1,
+							"item": {
+								"count": 1,
+								"id": "testcore:plate_press"
+							},
+							"type": "item"
+						}
+					]
+				}
+			],
+			"subtitle": "Drafted from the mod's own recipes",
+			"title": "Testcore"
+		}
+	],
+	"module": 112,
+	"schema": "questgen-spec/1"
+}
