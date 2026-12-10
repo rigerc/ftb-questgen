@@ -268,6 +268,16 @@ func (b *Book) DataDoc() *snbt.Compound {
 	return b.data.doc
 }
 
+// DataBytes re-emits data.snbt exactly as loaded (same contract as
+// Chapter.Bytes), or nil when the book has none. internal/gates' R15 audit
+// scans this text and computes line numbers from it.
+func (b *Book) DataBytes() []byte {
+	if b.data == nil {
+		return nil
+	}
+	return b.data.bytes()
+}
+
 // Version returns the book's file version from data.snbt (13 at both pinned
 // FTB tags).
 func (b *Book) Version() (int, bool) {

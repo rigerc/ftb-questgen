@@ -1,0 +1,29 @@
+{
+	filename: "shop"
+	group: "0000000000000000"
+	id: "1B1B1B1B1B1B1B1B"
+	order_index: 0
+	quests: [
+		{
+			id: "1C1C1C1C1C1C1C1C"
+			rewards: [
+				{
+					id: "4444444444444444"
+					type: "custom"
+				}
+				{
+					id: "4545454545454545"
+					type: "custom"
+				}
+			]
+			tasks: [
+				{
+					id: "1D1D1D1D1D1D1D1D"
+					type: "checkmark"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+}

@@ -12,25 +12,15 @@ import (
 	"ftb-questgen/internal/snbt"
 )
 
-// LintBook runs rules R1–R13 over a loaded book. The findings come back in a
-// deterministic order (fixture order, then rule sections in the Python
-// oracle's order) — the Python script iterates hash sets, so its finding
-// order varies per run; parity is asserted on the finding sets, not the
-// order.
-func LintBook(b *book.Book) []Finding {
-	st := &lintState{book: b}
-	st.lint()
-	return st.findings
-}
+// LintBook runs rules R1–R20 over a loaded book with default options (see
+// LintBookWith). The findings come back in a deterministic order (fixture
+// order, then rule sections in the Python oracle's order) — the Python
+// script iterates hash sets, so its finding order varies per run; parity
+// is asserted on the finding sets, not the order.
+func LintBook(b *book.Book) []Finding { return LintBookWith(b, LintOptions{}) }
 
-// LintDir loads a book directory and lints it.
-func LintDir(dir string) ([]Finding, error) {
-	b, err := book.Load(dir)
-	if err != nil {
-		return nil, fmt.Errorf("gates: %w", err)
-	}
-	return LintBook(b), nil
-}
+// LintDir loads a book directory and lints it with default options.
+func LintDir(dir string) ([]Finding, error) { return LintDirWith(dir, LintOptions{}) }
 
 // depEdge is one dependency reference, for R2 (resolution) and R6 (cycles).
 type depEdge struct {
@@ -41,6 +31,7 @@ type depEdge struct {
 
 type lintState struct {
 	book *book.Book
+	opts LintOptions
 
 	findings []Finding
 
@@ -167,6 +158,16 @@ func (st *lintState) lint() {
 	for _, t := range b.Tables {
 		st.lintUnloadable("reward_tables/"+t.Filename, t.Bytes())
 	}
+
+	// --- M6 (R14–R20) ----------------------------------------------------
+	// Oracle section order: R14, R15, R16, R17, R18, R19, R20.
+	st.lintKnownTypes()  // R14: known types with their required fields
+	st.lintDataSchema()  // R15: data.snbt is well-formed
+	st.lintKubeJS()      // R16: custom rewards ↔ KubeJS handlers (warn)
+	st.lintColorCodes()  // R17: valid color codes in lang (warn)
+	st.lintGroupTitles() // R18: chapter groups have titles
+	st.lintCrateNames()  // R19: crate-named tables carry a rarity word (warn)
+	st.lintSilentTasks() // R20: silent task types (stage hard, location warn)
 }
 
 // lintChapter is the per-chapter pass: snbt_lint.py's collect_ids plus its

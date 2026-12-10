@@ -1,0 +1,7 @@
+{
+	version: 13
+	default_reward_team: yes
+	grid_scale: big
+	progression_mode: "fastest"
+	defualt_pause_game: true
+}
