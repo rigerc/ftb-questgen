@@ -154,6 +154,18 @@ names every mod with exact version and file hash ([packwiz](https://github.com/p
 MIT, Go) — a cleaner manifest than guessing from `mods/` filenames, and its git-committed
 packs are stable real-world fixtures. Read-only: the binary parses the index and never
 executes or downloads.
+
+**Reference: GoMCTools pack loader** ([`internal/modpack/pack.go`](https://github.com/ItzDabbzz/GoMCTools/blob/main/internal/modpack/pack.go),
+reviewed 2026-12). Prism's `.index` metadata *is* packwiz-format TOML, so a packwiz reader
+covers Prism instances too. Patterns adopted as requirements: **peek-before-claim** detection
+(probe a candidate manifest for its `manifestType` before the format claims it) and an
+explicit **source-priority rule** (Prism over CurseForge when both are visible), both
+documented in `detect`. Patterns rejected: aborting a whole scan on one unparseable
+metadata file, hard-failing when optional metadata (`.index`) is absent, and a missing
+manifest silently yielding an empty result — our `scan` degrades per file and per source
+(`scan` acceptance, M12), and a detected-but-unreadable manifest is an error. The
+`x-prismlauncher-loaders/-mc-versions/-release-type` fields are the checklist for what the
+packwiz reader carries into knowledge.
 Every command takes `--project`. Config is JSON; unknown keys are errors (PLAN §6.7).
 `detect` is the project-scoped environment probe: loader and MC version from the pack, FTB
 Quests version from the jar manifest, storage style (SNBT/JSON5, lang/inline), bridge port
