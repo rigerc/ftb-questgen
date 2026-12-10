@@ -1,0 +1,54 @@
+chapters:
+    - filename: first
+      group_title: REWARD CURVE
+      icon: minecraft:iron_ingot
+      quests:
+        - id: a
+          rewards:
+            - type: xp
+              xp: 50
+          tasks:
+            - type: checkmark
+          title: Warm-up
+        - dependencies:
+            - a
+          id: b
+          rewards:
+            - type: xp
+              xp: 50
+            - count: 4
+              item: minecraft:iron_ingot
+              type: item
+          tasks:
+            - type: checkmark
+          title: Next
+      subtitle: the curve at chapter index 0
+      title: First
+    - filename: second
+      group_title: REWARD CURVE
+      icon: minecraft:gold_ingot
+      quests:
+        - id: c
+          rewards:
+            - type: xp
+              xp: 75
+          tasks:
+            - type: checkmark
+          title: Steady
+        - dependencies:
+            - c
+          id: d
+          rewards:
+            - type: xp
+              xp: 75
+            - count: 2
+              item: minecraft:gold_ingot
+              type: item
+          tasks:
+            - type: checkmark
+          title: Bonus
+      subtitle: the curve at chapter index 1
+      title: Second
+locale: en_us
+module: "0x70"
+schema: questgen-spec/1
