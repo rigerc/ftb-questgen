@@ -12,7 +12,7 @@ Two halves, one repo:
 | | what | state |
 |---|---|---|
 | `skill/` | the working QuestGen skill (Python): AutoQuestGen pipeline, SNBT upconvert, lint R1–R19, geometry gate, merge, load verification, reward report | **works today**; 98 offline checks |
-| `go/ftb-questgen/` | the rewrite: spec-driven generator + the same book-side gates, native 1.20.1/1.21 output, no Python/Node/JDK/shell | **M0 skeleton**; plan in [go/ftb-questgen/PLAN.md](go/ftb-questgen/PLAN.md) |
+| `go/ftb-questgen/` | the rewrite: spec-driven generator + the same book-side gates, native 1.20.1/1.21 output, no Python/Node/JDK/shell | **M0–M9 complete**; plan in [go/ftb-questgen/PLAN.md](go/ftb-questgen/PLAN.md); second emission target ([Questlog](go/ftb-questgen/QUESTLOG-PLAN.md)) landed |
 
 ## Layout
 
@@ -72,15 +72,37 @@ Not a port of AutoQuestGen — a clean-room generator fed by a reviewable spec, 
 book-side tools. The 26k-line Python generator executes only ~35 % of itself on a build, and
 porting that would keep the complexity and lose upstream fixes.
 
-Milestones M0–M9 in [PLAN.md](go/ftb-questgen/PLAN.md). M0 (CLI surface, portability contract,
-cross-compile) is done; **M1 is the SNBT parser with a byte-identical round-trip** on a real
-book, which everything else depends on.
+Milestones M0–M9 in [PLAN.md](go/ftb-questgen/PLAN.md) are complete (see
+[docs/cutover.md](docs/cutover.md) for the acceptance record).
+
+## The Questlog target
+
+Beyond the FTB SNBT books, the same spec pipeline emits **Questlog** (Infernal Studios,
+pinned 3.6.0) — plain JSON, one file per quest, loaded from `config/questlog/`:
+
+```bash
+cd go/ftb-questgen
+go run ./cmd/ftb-questgen build --spec myspec.json --out staging/ --target questlog
+go run ./cmd/ftb-questgen lint staging/ --target questlog [--items items.json]
+```
+
+The quest file **is** the id (`quests/create/cogwheels.json` → `questlog:create/cogwheels`),
+so there are no signed-long ids to mint. `build --target questlog` writes a **staging tree**
+(`chapters/` + `quests/`) — copying it into an instance's `config/questlog/` is a manual step;
+the tool never touches a live Minecraft instance. `merge`/`layout`/`balance`/`verify` are
+FTB-only and refuse a staging tree; the questlog path's offline gate is `lint --target
+questlog` (QL1–QL10, schema-conformance via the pinned draft-2020-12 documents in
+[go/ftb-questgen/schemas/questlog/](go/ftb-questgen/schemas/questlog/), cycle detection with a
+distinct exit 3). A clean QL lint is weaker proof than the FTB lint+verify pair — Questlog has
+no HTTP surface, and lint's footer says so. Plan and acceptance:
+[QUESTLOG-PLAN.md](go/ftb-questgen/QUESTLOG-PLAN.md).
 
 ## Tests
 
 - `skill/scripts/selftest.py` — tiers `unit` / `contract` / `integration`; fixtures and
   golden output live in `skill/scripts/tests/`; deterministic (seeded ids, frozen clock).
-- `go test ./...` — currently a skeleton; M1 adds the round-trip oracle.
+- `go test ./...` — the regression gate: parser round-trips, gate parity, emitter goldens,
+  CLI exit codes (all offline).
 - `make cross` proves the binary needs no cgo and no shell.
 
 No test may require a game, a network, or a launcher.

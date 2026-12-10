@@ -1,6 +1,6 @@
 # ftb-questgen — Questlog support plan
 
-Status: **draft** · extends [PLAN.md](PLAN.md) (M0–M9) and [QUESTLINE-PLAN.md](QUESTLINE-PLAN.md)
+Status: **landed (QL1–QL6)** · extends [PLAN.md](PLAN.md) (M0–M9) and [QUESTLINE-PLAN.md](QUESTLINE-PLAN.md)
 (M10–M16) · target: **Questlog** (Infernal Studios) for MC **1.20.1** and **1.21.1** · hosts:
 Linux, macOS, Windows
 
@@ -203,7 +203,7 @@ acyclic progression, registry conformance.
 | Q3 | Emitter: canonical JSON writer (fixed key order matching the reference doc order, 2-space, `\n`, atomic temp+rename, no symlinks) + `internal/emit/questlog.go` writing quests/ + chapters/ | golden byte-identical re-emit from a parsed-back read (the rule-5 analog: emit → parse → emit = same bytes); doc-order determinism test. Landed: `internal/emit/jsonw.go` is an order-preserving ordered-JSON writer (2-space, LF, `SetEscapeHTML(false)`, trailing LF; the parser keeps authored key order so the writer is a fixed point over its own output); `BuildQuestlog` renders the whole tree in memory, refuses a non-empty `--out`, checks the relative-path plan case-insensitively before writing, and writes `chapters/<stem>.json` + `quests/<stem>/<spec-id>.json` via `fsutil.WriteFileAtomic`. Quest files are the id (`questlog:<stem>/<spec-id>`, no id field, no signed longs); `sort_order` is authored `sort_order`, then the deprecated `order` alias, then chapter `Number×1000` + 0-based document position; `icon` is `{item: "<id>"}`; title mirrors the FTB rule (authored, else the first item objective's item name, else the prettified spec id). Goldens: `testdata/questlog/{valid,nested}`; tests cover goldens, two-run determinism, emit→parse→emit, field order, title/sort_order rules, and the no-HTML-escaping rule. |
 | Q4 | Dependency lowering: spec `dependencies` → `requirements`/`quest_complete`, id-path mapping (§3), cycle + reachability analysis feeding QL5/QL6 | fixtures incl. a cycle and a dangling ref. Landed: `internal/progression` lowers spec-local `dependencies` to successor-side `{"type": "questlog:quest_complete", "quest": "questlog:<stem>/<id>"}` requirements; `Analyze`/`FromSpec` compute roots, cycles (deterministic `a -> b -> a` rendering) and reachability from cycle-free roots for QL5/QL6 reuse, and name both quests on a dangling ref. Decision: cross-chapter dependencies are lowered with the target's own chapter stem rather than rejected — `quest_complete.quest` is a full resource location, matching QL2's graph rule; the emitter still hard-errors on cycles and dangling refs. Fixtures: `testdata/specs/questlog/{cycle,dangling}.json`; tests cover cross-chapter cycle detection, dangling attribution and the exact lowered requirement. |
 | Q5 | QL gates + `lint --target questlog`, powered by the `schemas/questlog/` documents (validated: 18/18 upstream example quests, 2/2 chapters pass; all negative controls rejected) | broken-quest fixtures reproduce each QL finding; exit codes match the FTB contract; offline metaschema test (validator never touches the network). Landed: `internal/gates/questlog.go` (`LintQuestlogDir`/`QuestlogOptions`, QL1–QL10; QL2 compiles the embedded `schemas/questlog/` documents with `jsonschema/v6` through a loader that refuses every URL outside the embedded set, flattens the `ValidationError` tree to pointer-bearing findings; QL5/QL6 reuse `internal/progression`; QL4 reuses `pack.KnownItemIDs`); `lint --target ftb|questlog` with `--items`/`--questlog-loose`/`--allow-at-e`, exit 3 for a QL5 cycle, shared `--json` array, honesty-note footer. Fixtures: `testdata/questlog-lint/{ql1-path,ql2-unknown-field,ql3-dangling,ql4-item,ql5-cycle,ql6-unreachable,ql7-required-amount,ql8-duplicates,ql9-todo,ql10-at-e}` plus a shared `items.json`; `testdata/questlog/{valid,nested}` stay clean (only the QL4-skip WARN). `TestQuestlogSchemaCompileIsOffline` runs compile+validate with a failing `http.RoundTripper`. |
-| Q6 | `build --target questlog` end-to-end + README/PLAN/QUESTLINE-PLAN table updates | `tools/dev.sh` green including the new cross-compile rows; a full example spec → staging dir golden |
+| Q6 | `build --target questlog` end-to-end + README/PLAN/QUESTLINE-PLAN table updates | `tools/dev.sh` green including the new cross-compile rows; a full example spec → staging dir golden. Landed: `build --target ftb|questlog` (spec marker wins, `--target` guards; `--format`/`--module` refused on a questlog build — FTB concepts with no Questlog meaning, QUESTLOG-PLAN §4) writing `internal/emit.BuildQuestlog`'s staging tree; `merge`/`layout`/`balance`/`verify` refuse a staging tree with a pointer at `lint --target questlog` (`cmd/ftb-questgen/ftbonly.go`, structural detection: a `quests/` directory, or `chapters/` holding `.json` and no `.snbt` — the same look-at-the-files rule as §1.1); `cmd/ftb-questgen/questlog_build_cli_test.go` pins the §10 end-to-end (`testdata/specs/questlog/valid.json` → build → byte-identical to the `testdata/questlog/valid` golden → lints clean) plus the flag refusals and the four guards; usage text updated. QL8 also gained the `order`-alias WARN the schema `$comment` documents (fixture `ql8-order`). Docs: PLAN.md §7's QL row, README.md's Questlog section, this header. dev.sh needed no new rows (it runs the shared gates). |
 | Q7 | (deferred) `generate` emits Questlog-target specs from the graph; Questlog-only objective vocabulary for gen; optional `convert` (read an existing FTB book, emit a Questlog translation, lossy-report attached) | separate mini-plan when Q6 ships |
 
 ## 7. Testing strategy
@@ -239,8 +239,16 @@ acyclic progression, registry conformance.
 
 ## 10. Definition of done (this plan)
 
-1. `python3 skill/scripts/selftest.py` green; `go build ./... && go vet ./... && go test ./...` green; `tools/dev.sh` green.
+1. `python3 skill/scripts/selftest.py` green; `go build ./... && go vet ./... && go test ./...` green; `tools/dev.sh` green. **Met** (run at the QL6 cutover commit).
 2. `build --target questlog` emits a spec's chapters and quests as byte-stable JSON, and
-   `lint --target questlog` on that output exits 0.
-3. Every QL gate has a reproducing broken fixture.
-4. This file, README.md and PLAN.md §7's milestone table reflect the shipped state.
+   `lint --target questlog` on that output exits 0. **Met** — `TestQuestlogBuildCLIEndToEnd`
+   pins the full chain (spec fixture → build → byte-identical golden → clean lint).
+3. Every QL gate has a reproducing broken fixture. **Met** — `testdata/questlog-lint/` holds
+   one tree per gate (ql1-path … ql10-at-e, plus ql8-order for the `order` alias), each pinned
+   to its exact finding in `internal/gates/questlog_test.go`.
+4. This file, README.md and PLAN.md §7's milestone table reflect the shipped state. **Met.**
+
+Remaining follow-ups are Q7 (deferred by design) and the two small items the milestones left
+open, filed in bd under the parent issue: richer QL3 rich-text link coverage (`image:` links)
+and a live `/questlog reload` spot check on a real instance (out of the tool's offline
+boundary; a human step, not a milestone).
