@@ -138,11 +138,16 @@ What the pinned source settles, and what it corrected in the earlier plan:
      (FUQ's `validate.py`; the canonical skill ported it into `snbt_lint.py` as **R20**:
      `stage` is HARD, `location` is WARN — it works but pins the quest to fixed
      coordinates in one world). Go lands the same rule as R20 in M6.
-   - **Writer policy differs, deliberately.** Their `snbt.py` canonicalizes on write
-     (keys sorted, primitives inline ≤ 96 chars, `{ }`/`[ ]` with the inner space) because
-     FTB re-serializes alphabetically on in-game edit. Good reference for the Num
-     round-trip details; **not** our write policy — our re-emit must be byte-identical
-     before any edit (M1).
+   - **Writer policy differs, deliberately — and has converged.** Their `snbt.py`
+     canonicalizes on write (keys sorted, primitives inline ≤ 96 chars, `{ }`/`[ ]` with
+     the inner space) because FTB re-serializes alphabetically on in-game edit. The read
+     path is unchanged — our re-emit must be byte-identical before any edit (M1) — but
+     the write path now follows FUQ: **files the tool touches are normalized through the
+     canonical writer** (the canonical skill routes every write through `snbtio` for
+     exactly this reason: the game's first in-game edit of a touched file produces no
+     whole-file diff), while **untouched files stay byte-identical**. Newline policy is
+     the one thing FUQ does not carry: keep each file's dominant ending (§6.4).
+     Decision recorded in §6.2 and the M5 row.
 8. **Candidate facts from the vendored qbedit Go implementation.** Same status as §1.7:
    settle against the pins before relying:
    - **Text shapes (inline style):** quest `subtitle` is always a plain string, never a
@@ -283,12 +288,19 @@ keeps them positive — and are built through the same type.
 1. **Parse SNBT properly.** No regex over book files. The parser must round-trip real books:
    unquoted decimal longs (`table_id: 2492709722703021786L`), empty arrays written `[ ]`,
    tab indentation, escapes, `-`/`#`-prefixed "no id", unknown fields preserved in order.
-2. **Canonical output.** Field order fixed per object type; maps sorted; `%016X` ids. A
-   re-emit of a parsed book is byte-identical *before* any edit (the M1 acceptance test).
+2. **Canonical output, two regimes.** A re-emit of a parsed book is byte-identical
+   *before* any edit (the M1 acceptance test) — parsing never silently normalizes. Files
+   a command *touches* are written through the canonical writer with **alphabetical key
+   order**, matching FTB's own re-serialization on in-game edit, so the game's first save
+   of a touched file produces no whole-file diff (the canonical skill normalizes every
+   write through the FUQ writer; FUQ's writer is the reference, its newline handling is
+   not — §6.4). Untouched files stay byte-identical, always (the M5 contract).
 3. **Text placement follows the book's style**, not a flag default: lang-style books get
    `lang/<locale>.snbt` keys from the first write; inline-style books keep inline text.
-4. **Line endings are data.** Detect the book's majority ending (per file, not per line),
-   converge touched files, never leave a mix.
+4. **Line endings are data.** Per file, not per line: each file keeps its dominant
+   ending (the canonical skill's `snbtio` policy — FUQ dumps LF, FTB writes CRLF, and a
+   mixed book gets rewritten line-by-line on the game's next save); content written into
+   a file converges to that file's ending; never leave a mix.
 5. **Ids, two schemes.** *Generated content* uses the **computed qid scheme**
    (`7B MM CC TT AAAA BBBB`, FUQ's `qid.py`; the skill's `fuqids.py`): ids are derived
    from where the object sits — module, chapter slot, type, owner, index — with
@@ -330,7 +342,7 @@ keeps them positive — and are built through the same type.
 | **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec`. Landed: `ids` is a distinct ID type — `Parse` rejects `>= 2^63` as an error (never a wrapped value) and rejects the `-`/`#` no-id forms (documented there: the book layer normalizes both to `""`, settling the M1 open question); `New(key, seed)` = sha256 over `"key\x1fseed"` bumped out of {0,1} (FTB's minting domain; Python's `new_id` only lifts 0→1 — divergence noted, p ≈ 2⁻⁶²), `Restamp(old, key, seed)` hashes `"key:old"` so the restamped goldens reproduce byte-for-byte (pinned against `restamp_book.py` vectors); `gates` implements R1–R13 with the `Finding` type shared with layout. Parity: host-crlf, merged, inline exact; donor exact except the three Python findings caused by its ±7-line `image:`-proximity false positive (documented in `TestParityDonorBook`); R6 resolves real quest-level cycles (the Python chapter-stem graph cannot — `TestDefectFixtures/r6` proves it). Twelve one-book-per-rule negative fixtures in `testdata/books/defects/`, each run through the Python oracle before the Go expectation was written. |
 | **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
 | **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; generated ids are computed qids on the §8 scheme (module from the spec, reserved block 0x70–0x7F); output lints and lays out clean; both style fixtures load |
-| **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path |
+| **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path; untouched files byte-identical, touched files (merged chapters, groups, lang) converge to the canonical writer's alphabetical-key output (§6.2) |
 | **M6** | `internal/gates` R14–R20 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19), **R20 silent task types** (settled, server-verified: `stage` is HARD — FTB silently rewrites it to `type: "custom"` and the quest can never complete — `location` is WARN; ported from FUQ's `validate.py` via the canonical skill, §1.7); `--strict` promotes the warn rules; the TODO-prose flag rides R9 (templating residue), not a new number — R20 is taken; the unescaped `&`/`{` display rules stay candidates (§1.7) until pinned |
 | **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` warns on an item the pack lacks (WARN per the §1.7 manifest decision); `pack manifest build` produces a manifest for a fixture pack that `spec check` and merge item validation read instead of rescanning jars; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
 | **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
