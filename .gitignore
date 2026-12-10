@@ -19,7 +19,11 @@ tools/env.sh
 .DS_Store
 
 # vendored reference code (read-only study copies, not ours)
-references/
+# anchored: the bare form would also ignore skill/references/ and
+# go/ftb-questgen/testdata/references/, which are tracked source (this
+# bit the Questlog pin's first commit — new reference files vanished
+# from git status)
+/references/
 
 # Beads / Dolt files (added by bd init)
 .dolt/
