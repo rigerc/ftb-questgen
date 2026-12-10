@@ -18,6 +18,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+
+	"ftb-questgen/internal/rewardpolicy"
 	"path/filepath"
 	"strings"
 
@@ -136,7 +138,9 @@ Review the spec, then build.
 }
 
 // rewardMultiplier resolves --reward / --reward-mult: the named scales
-// are lean 0.5, standard 1, generous 2 (§8); an explicit --reward-mult
+// come from internal/rewardpolicy (4vq.6's generate/balance symmetry —
+// lean 0.5, standard 1, generous 2, §8), so generate and balance can
+// never disagree about what a scale means; an explicit --reward-mult
 // overrides the named scale; 0 means "use --reward".
 func rewardMultiplier(name string, mult float64) (float64, error) {
 	if mult != 0 {
@@ -147,11 +151,11 @@ func rewardMultiplier(name string, mult float64) (float64, error) {
 	}
 	switch name {
 	case "lean":
-		return 0.5, nil
+		return rewardpolicy.ScaleLeanMult, nil
 	case "standard", "":
-		return 1, nil
+		return rewardpolicy.ScaleStandardMult, nil
 	case "generous":
-		return 2, nil
+		return rewardpolicy.ScaleGenerousMult, nil
 	default:
 		return 0, fmt.Errorf("unknown --reward %q (want lean, standard or generous)", name)
 	}

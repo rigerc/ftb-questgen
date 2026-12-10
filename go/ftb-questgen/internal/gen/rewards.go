@@ -24,6 +24,8 @@ import (
 	"math"
 	"sort"
 
+	"ftb-questgen/internal/rewardpolicy"
+
 	"ftb-questgen/internal/schema"
 	"ftb-questgen/internal/spec"
 )
@@ -43,9 +45,18 @@ type RewardPolicy struct {
 	ItemRewardCap int
 }
 
-// DefaultRewardPolicy is §8/§9's curve: base 50, perChapter 25.
+// DefaultRewardPolicy is §8/§9's curve, read from internal/rewardpolicy's
+// defaults (4vq.6: one policy source — balance's expected XP and the
+// generator's fallback xp are the same numbers by construction). The
+// item-reward cap is generation-specific and stays local.
 func DefaultRewardPolicy() RewardPolicy {
-	return RewardPolicy{XPBase: 50, XPPerChapter: 25, XPPerDepth: 0, ItemRewardCap: 4}
+	c := rewardpolicy.Default().XP
+	return RewardPolicy{
+		XPBase:        int(c.Base),
+		XPPerChapter:  int(c.PerChapter),
+		XPPerDepth:    int(c.PerDepth),
+		ItemRewardCap: 4,
+	}
 }
 
 // assignRewards fills each quest's rewards: item rewards per policy,
