@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Questlog 3.6.0 quest definition — one file per quest in config/questlog/quests/. Pinned against docs/questlog/quest_definition.mdx, examples/questlog/quests/*.json, Quest.java and DefinitionUtil.java. Two fields the docs omit but Quest.fromJson reads: repeatable and global (kept, flagged). order is a legacy alias DefinitionUtil.getCachedQuestKeys still honours beside sort_order (kept, flagged for lint WARN). title is the only runtime-required field: Quest.fromJson tolerates a missing description (display falls back), but the docs and every example carry one, so it is marked required here per the docs.",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "$ref": "common.json#/$defs/text" },
+    "description_completed": { "$ref": "common.json#/$defs/text" },
+    "description_failed": { "$ref": "common.json#/$defs/text" },
+
+    "requirements": { "type": "array", "items": { "$ref": "objective.json" }, "$comment": "Objectives that gate the quest from appearing; empty/omitted = available immediately." },
+    "objectives": { "type": "array", "items": { "$ref": "objective.json" }, "$comment": "Empty/omitted = completes immediately." },
+    "failures": { "type": "array", "items": { "$ref": "objective.json" } },
+    "rewards": { "type": "array", "items": { "$ref": "reward.json" } },
+
+    "sort_order": { "type": "integer", "$comment": "List order within the chapter; ties break on title, then id. QL8 warns on duplicate (chapter, sort_order)." },
+    "order": { "type": "integer", "$comment": "Legacy alias DefinitionUtil still reads beside sort_order — lint flags it as deprecated (QL8 WARN)." },
+
+    "icon": { "$ref": "common.json#/$defs/renderable" },
+    "translatable": { "type": "boolean", "default": false },
+    "chapter": { "$ref": "common.json#/$defs/resourceLocation", "default": "questlog:main", "$comment": "Chapter id; QL1 resolves it against chapters/." },
+    "include_in_main": { "type": "boolean" },
+    "hidden": { "type": "boolean", "default": false },
+    "hide_when_completed": { "type": "boolean", "default": false },
+    "repeatable": { "type": "boolean", "default": false, "$comment": "Read by Quest.fromJson but absent from the docs — pin-drift marker for the reference test." },
+    "global": { "type": "boolean", "default": false, "$comment": "Read by Quest.fromJson but absent from the docs — pin-drift marker for the reference test." },
+
+    "completed_sound": { "$ref": "common.json#/$defs/soundRL" },
+    "triggered_sound": { "$ref": "common.json#/$defs/soundRL" },
+
+    "toast_on_unlock": { "type": "boolean", "default": true },
+    "toast_on_complete": { "type": "boolean", "default": true },
+    "show_popup_on_unlock": { "type": "boolean", "default": false },
+
+    "disable_details_button": { "type": "boolean", "default": false },
+    "details_open_by_default": { "type": "boolean", "default": false },
+
+    "badge": { "$ref": "common.json#/$defs/badge" },
+
+    "background_texture": { "$ref": "common.json#/$defs/resourceLocation" },
+    "right_panel_texture": { "$ref": "common.json#/$defs/resourceLocation" },
+    "peripheral_texture": { "$ref": "common.json#/$defs/resourceLocation" },
+    "overlay": { "$ref": "common.json#/$defs/resourceLocation" },
+    "overlay_width": { "type": "integer" },
+    "overlay_height": { "type": "integer" },
+    "overlay_x_offset": { "type": "integer" },
+    "overlay_y_offset": { "type": "integer" },
+
+    "left_panel_width": { "type": "integer", "default": 275 },
+    "right_panel_width": { "type": "integer", "default": 170 },
+    "panel_height": { "type": "integer", "default": 166 },
+    "left_panel_x_offset": { "type": "integer" },
+    "left_panel_y_offset": { "type": "integer" },
+    "right_panel_x_offset": { "type": "integer" },
+    "right_panel_y_offset": { "type": "integer" },
+
+    "back_button_text": { "$ref": "common.json#/$defs/pathLike" },
+    "collect_button_text": { "$ref": "common.json#/$defs/pathLike" },
+    "uncollected_text": { "$ref": "common.json#/$defs/pathLike" },
+    "collected_text": { "$ref": "common.json#/$defs/pathLike" },
+
+    "text_color": { "$ref": "common.json#/$defs/colorHex" },
+    "completed_text_color": { "$ref": "common.json#/$defs/colorHex" },
+    "hovered_text_color": { "$ref": "common.json#/$defs/colorHex" },
+    "title_color": { "$ref": "common.json#/$defs/colorHex" },
+    "progress_text_color": { "$ref": "common.json#/$defs/colorHex" }
+  },
+  "required": ["title"],
+  "unevaluatedProperties": false,
+  "$comment": "unevaluatedProperties: false is the spec-first strictness rule (unknown keys are errors — they would otherwise vanish silently). The in-game editor round-trips the documented field set (verified: QuestEditSavePacket writes the client-built definition unchanged), so strictness is safe; lint --questlog-loose relaxes it for third-party files if the editor ever grows fields."
+}

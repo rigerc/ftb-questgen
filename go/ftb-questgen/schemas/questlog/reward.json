@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Questlog 3.6.0 reward types, pinned against QuestRewardRegistry.java (6 types: item, command, experience, loot_table, choice, random). Same unprefixed-type tolerance as objective.json.",
+  "anyOf": [
+    { "$ref": "#/$defs/item" },
+    { "$ref": "#/$defs/command" },
+    { "$ref": "#/$defs/experience" },
+    { "$ref": "#/$defs/loot_table" },
+    { "$ref": "#/$defs/choice" },
+    { "$ref": "#/$defs/random" }
+  ],
+  "$defs": {
+    "reward": {
+      "$comment": "Recursive entry point: choice choices and random entries nest rewards.",
+      "anyOf": [
+        { "$ref": "#/$defs/item" },
+        { "$ref": "#/$defs/command" },
+        { "$ref": "#/$defs/experience" },
+        { "$ref": "#/$defs/loot_table" },
+        { "$ref": "#/$defs/choice" },
+        { "$ref": "#/$defs/random" }
+      ]
+    },
+    "item": {
+      "$ref": "common.json#/$defs/rewardBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?item$" },
+        "item": {
+          "oneOf": [
+            { "$ref": "common.json#/$defs/resourceLocation" },
+            {
+              "type": "object",
+              "properties": {
+                "id": { "$ref": "common.json#/$defs/resourceLocation" },
+                "count": { "type": "integer", "minimum": 1 },
+                "components": { "type": "object" }
+              },
+              "required": ["id"],
+              "unevaluatedProperties": false,
+              "$comment": "Full item object form, e.g. {\"id\": \"minecraft:enchanted_book\", \"components\": {\"minecraft:stored_enchantments\": {...}}}. components left open — component validation is QL4's registry check."
+            }
+          ]
+        },
+        "count": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "required": ["type", "item"],
+      "unevaluatedProperties": false
+    },
+    "command": {
+      "$ref": "common.json#/$defs/rewardBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?command$" },
+        "command": { "type": "string", "pattern": "^/" },
+        "permission_level": { "type": "integer", "minimum": 0, "maximum": 4, "default": 2 }
+      },
+      "required": ["type", "command"],
+      "unevaluatedProperties": false,
+      "$comment": "Runs as the player at the player's position. QL10 (selector sanity) applies on top."
+    },
+    "experience": {
+      "$ref": "common.json#/$defs/rewardBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?experience$" },
+        "experience": { "type": "number", "minimum": 0 },
+        "levels": { "type": "boolean", "default": false }
+      },
+      "required": ["type", "experience"],
+      "unevaluatedProperties": false,
+      "$comment": "DOCS BUG, code-true field: ExperienceReward.java reads `levels`, not `level` as docs/questlog/reward_types.mdx claims — a `level` key would be silently ignored by the mod, so the schema rejects it. Pin-drift marker for the reference test."
+    },
+    "loot_table": {
+      "$ref": "common.json#/$defs/rewardBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?loot_table$" },
+        "loot_table": { "$ref": "common.json#/$defs/resourceLocation" }
+      },
+      "required": ["type", "loot_table"],
+      "unevaluatedProperties": false
+    },
+    "choice": {
+      "$ref": "common.json#/$defs/rewardBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?choice$" },
+        "choices": { "type": "array", "items": { "$ref": "#/$defs/reward" }, "minItems": 1 },
+        "pick_count": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "required": ["type", "choices"],
+      "unevaluatedProperties": false
+    },
+    "random": {
+      "$ref": "common.json#/$defs/rewardBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?random$" },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "weight": { "type": "number", "minimum": 0, "default": 1 },
+              "reward": { "$ref": "#/$defs/reward" }
+            },
+            "required": ["reward"],
+            "unevaluatedProperties": false
+          },
+          "minItems": 1
+        },
+        "empty_weight": { "type": "number", "minimum": 0, "default": 0 },
+        "roll_count": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "required": ["type", "entries"],
+      "unevaluatedProperties": false,
+      "$comment": "Rolled at claim time, outcome persisted. This is the target shape for spec tables: blocks."
+    }
+  }
+}

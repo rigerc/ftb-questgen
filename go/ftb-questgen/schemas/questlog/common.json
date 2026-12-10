@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Shared definitions for the Questlog 3.6.0 schemas. Pin: Questlog-stonecutter 3.6.0 (gradle.properties mod.version). No $id: refs between files resolve relative to the file location, so compile these with a file-path-based Compiler (see README.md). Offline note: the draft 2020-12 metaschema is bundled with the validator library; nothing here requires network.",
+  "$defs": {
+    "resourceLocation": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9/._-]+$",
+      "$comment": "namespace:path, lowercase, e.g. minecraft:diamond. Questlog parses these with ResourceLocation.parse — strict."
+    },
+    "pathLike": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9/._-]*$",
+      "$comment": "A bare path (translation-key-ish text fields such as back_button_text)."
+    },
+    "tagOrRL": {
+      "type": "string",
+      "pattern": "^#?[a-z0-9_.-]+:[a-z0-9/._-]+$",
+      "$comment": "Registry id or a tag prefixed with # (block/entity/item/biome/structure predicates)."
+    },
+    "itemPredicate": {
+      "oneOf": [
+        { "$ref": "#/$defs/tagOrRL" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "$ref": "#/$defs/tagOrRL" },
+            "count": { "type": "integer", "minimum": 1 },
+            "components": { "$ref": "#/$defs/componentMatcher" }
+          },
+          "required": ["id"],
+          "unevaluatedProperties": false
+        }
+      ]
+    },
+    "componentMatcher": {
+      "type": "object",
+      "$comment": "Data-component matching rules. Docs example: {\"minecraft:custom_name\": \"'Magic Feather'\"}. Values are component-exact (SNBT-ish strings or objects); left open — QL2's registry check owns the depth here.",
+      "additionalProperties": { "type": ["string", "object"] },
+      "minProperties": 1
+    },
+    "renderable": {
+      "$comment": "Pinned against JsonUtils.getIcon (Renderable): a bare item-id STRING is also valid (parsed as ItemRenderable), {texture: <path>} is a Texture, and {item: ...} accepts a bare id or a full item object with components (docs say Texture | Item but omit both the string form and the item-object form).",
+      "oneOf": [
+        { "$ref": "#/$defs/resourceLocation" },
+        {
+          "type": "object",
+          "properties": { "texture": { "$ref": "#/$defs/resourceLocation" } },
+          "required": ["texture"],
+          "unevaluatedProperties": false,
+          "$comment": "Texture renderable — docs convention is a 16x16 image, .png suffix (pattern does not enforce the suffix)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "item": {
+              "oneOf": [
+                { "$ref": "#/$defs/resourceLocation" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": { "$ref": "#/$defs/resourceLocation" },
+                    "count": { "type": "integer", "minimum": 1 },
+                    "components": { "type": "object" }
+                  },
+                  "required": ["id"],
+                  "unevaluatedProperties": false,
+                  "$comment": "Full item object (ItemReward.parseItemStack), e.g. an enchanted sword icon."
+                }
+              ]
+            }
+          },
+          "required": ["item"],
+          "unevaluatedProperties": false
+        }
+      ]
+    },
+    "text": {
+      "$comment": "Inline rich-text string, a JSON text component object, or an array of components. The object/array shapes are Minecraft text components and are intentionally not modelled deeply.",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object" },
+        { "type": "array" }
+      ]
+    },
+    "colorHex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "soundRL": {
+      "$comment": "Sound event id, e.g. minecraft:entity.player.levelup. Same shape as a ResourceLocation.",
+      "$ref": "#/$defs/resourceLocation"
+    },
+    "bounds": {
+      "type": "object",
+      "properties": {
+        "minX": { "type": "number" },
+        "minY": { "type": "number" },
+        "minZ": { "type": "number" },
+        "maxX": { "type": "number" },
+        "maxY": { "type": "number" },
+        "maxZ": { "type": "number" }
+      },
+      "additionalProperties": false,
+      "$comment": "All fields optional, defaulting to the world extrema (questlog:visit_position)."
+    },
+    "badge": {
+      "type": "object",
+      "properties": {
+        "texture": { "type": "string", "pattern": "^[a-z0-9_.-]+:[a-z0-9/._-]+$" },
+        "u": { "type": "integer", "minimum": 0 },
+        "v": { "type": "integer", "minimum": 0 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "texture_width": { "type": "integer", "minimum": 1, "default": 256 },
+        "texture_height": { "type": "integer", "minimum": 1, "default": 256 },
+        "frames": { "type": "integer", "minimum": 1, "default": 1 },
+        "frame_time": { "type": "integer", "minimum": 1, "default": 100 }
+      },
+      "required": ["texture"],
+      "unevaluatedProperties": false
+    },
+    "objectiveBase": {
+      "$comment": "Base properties every objective may carry (docs: ObjectiveDisplay + required_amount). Never used standalone — each type schema $refs it as a sibling so unevaluatedProperties stays strict.",
+      "type": "object",
+      "properties": {
+        "required_amount": { "type": "integer", "minimum": 1, "default": 1 },
+        "name": { "type": "string" },
+        "icon": { "$ref": "#/$defs/renderable" },
+        "translatable": { "type": "boolean", "default": false }
+      }
+    },
+    "rewardBase": {
+      "$comment": "Base properties every reward may carry (docs: Base Reward Properties).",
+      "type": "object",
+      "properties": {
+        "auto_claim": { "type": "boolean", "default": false },
+        "claim_sound": { "$ref": "#/$defs/soundRL" },
+        "name": { "type": "string" },
+        "icon": { "$ref": "#/$defs/renderable" },
+        "translatable": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

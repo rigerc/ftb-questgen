@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Questlog 3.6.0 chapter definition — one file per chapter in config/questlog/chapters/. Pinned against docs/questlog/chapter_definition.mdx and DefinitionUtil.getCachedChapterKeys (which also honours a sort_order alias beside order, kept here).",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "$comment": "Omitted → translatable default questlog.chapter.<namespace>.<path>." },
+    "translatable": { "type": "boolean", "default": false },
+    "icon": { "$ref": "common.json#/$defs/renderable" },
+    "order": { "type": "integer", "$comment": "Tab display order, lower first; ties break on id after the main chapter sorts first." },
+    "sort_order": { "type": "integer", "$comment": "Alias DefinitionUtil reads beside order — lint flags it as deprecated." },
+    "default_chapter": { "type": "boolean", "default": false },
+    "hidden": { "type": "boolean", "default": false },
+    "hide_when_empty": { "type": "boolean", "default": false }
+  },
+  "unevaluatedProperties": false,
+  "$comment": "No required fields: main.json as created by DefinitionUtil.loadFromConfig carries only icon/default_chapter/hidden."
+}

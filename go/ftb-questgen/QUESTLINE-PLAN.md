@@ -38,7 +38,7 @@ The division of labor is the same principle the Python plan stated, restated in 
 | Network | fully offline. Only `verify` may open a socket, only `127.0.0.1`. Research is done by the agent and handed in as files (§5.4) |
 | Runtime inspection helper | deferred to the last milestone, as a separate component with a scoped `os/exec` exception (§5.8) |
 | Version targets | pinned pair: 1.20.1 Forge `v2001.4.22`, 1.21.1 NeoForge `v2101.1.40`; **plus a JSON5 storage line** for newer FTB Quests, detection-first and experimental until a real fixture exists (§5.6) |
-| Dependencies | small vetted deps allowed: `gopkg.in/yaml.v3` (already M8), one JSON5 reader if a good one vets out, otherwise hand-rolled. No CLI framework, no logging framework, no graph library — the DAG code is ours |
+| Dependencies | small vetted deps allowed: `gopkg.in/yaml.v3` (already M8), one JSON5 reader if a good one vets out, otherwise hand-rolled, and **`github.com/santhosh-tekuri/jsonschema/v6` for the Questlog target's QL2 gate** (QUESTLOG-PLAN.md §1, `schemas/questlog/README.md`). No CLI framework, no logging framework, no graph library — the DAG code is ours |
 | Deployment | transactional deploy + backup + rollback, gated by an approval artifact the engine checks (§5.7) |
 | CLI surface | full 15-command agent surface (§6), absorbing the existing verbs |
 | Pipeline machinery | none. Single-pass, idempotent, cheap commands; run records for status, no state machine, no worker pools |

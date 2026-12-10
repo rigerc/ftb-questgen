@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Questlog 3.6.0 objective types, pinned against QuestObjectiveRegistry.java (29 registered types: 3 block, 5 entity, 3 logic, 5 item, 12 misc, 1 origins). The docs (docs/questlog/objective_types.mdx) omit questlog:and and questlog:origin — both are registered in code and included here. Types are matched with a pattern that tolerates the unprefixed form the mod accepts (QuestObjectiveRegistry.create prepends questlog: when the id has no colon); the linter normalizes to the canonical full id, so emission always uses the namespaced form.",
+  "$comment": "Questlog 3.6.0 objective types, pinned against QuestObjectiveRegistry.java (29 registered types: 3 block, 5 entity, 3 logic, 5 item, 12 misc, 1 origins). The docs (docs/questlog/objective_types.mdx) omit questlog:and and questlog:origin — both are registered in code and included here. Types are matched with a pattern that tolerates the unprefixed form the mod accepts (QuestObjectiveRegistry.create prepends questlog: when the id has no colon); the linter normalizes to the canonical full id, so emission always uses the namespaced form.",
+  "anyOf": [
+    { "$ref": "#/$defs/block_mine" },
+    { "$ref": "#/$defs/block_place" },
+    { "$ref": "#/$defs/block_interact" },
+    { "$ref": "#/$defs/entity_breed" },
+    { "$ref": "#/$defs/entity_death" },
+    { "$ref": "#/$defs/entity_kill" },
+    { "$ref": "#/$defs/entity_tame" },
+    { "$ref": "#/$defs/entity_approach" },
+    { "$ref": "#/$defs/and" },
+    { "$ref": "#/$defs/or" },
+    { "$ref": "#/$defs/not" },
+    { "$ref": "#/$defs/item_craft" },
+    { "$ref": "#/$defs/item_drop" },
+    { "$ref": "#/$defs/item_equip" },
+    { "$ref": "#/$defs/item_obtain" },
+    { "$ref": "#/$defs/item_use" },
+    { "$ref": "#/$defs/stat" },
+    { "$ref": "#/$defs/trample" },
+    { "$ref": "#/$defs/enchant" },
+    { "$ref": "#/$defs/effect_added" },
+    { "$ref": "#/$defs/visit_biome" },
+    { "$ref": "#/$defs/visit_dimension" },
+    { "$ref": "#/$defs/visit_position" },
+    { "$ref": "#/$defs/visit_structure" },
+    { "$ref": "#/$defs/quest_complete" },
+    { "$ref": "#/$defs/read" },
+    { "$ref": "#/$defs/advancement" },
+    { "$ref": "#/$defs/unobtainable" },
+    { "$ref": "#/$defs/origin" }
+  ],
+  "$defs": {
+    "block_mine": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?block_mine$" },
+        "block": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "block"],
+      "unevaluatedProperties": false
+    },
+    "block_place": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?block_place$" },
+        "block": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "block"],
+      "unevaluatedProperties": false
+    },
+    "block_interact": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?block_interact$" },
+        "block": { "$ref": "common.json#/$defs/tagOrRL" },
+        "item": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "block"],
+      "unevaluatedProperties": false
+    },
+    "entity_breed": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?entity_breed$" },
+        "entity": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "entity"],
+      "unevaluatedProperties": false
+    },
+    "entity_death": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?entity_death$" },
+        "entity": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "entity"],
+      "unevaluatedProperties": false
+    },
+    "entity_kill": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?entity_kill$" },
+        "entity": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "entity"],
+      "unevaluatedProperties": false
+    },
+    "entity_tame": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?entity_tame$" },
+        "entity": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "entity"],
+      "unevaluatedProperties": false
+    },
+    "entity_approach": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?entity_approach$" },
+        "entity": {
+          "oneOf": [
+            { "$ref": "common.json#/$defs/tagOrRL" },
+            {
+              "type": "object",
+              "properties": {
+                "id": { "$ref": "common.json#/$defs/tagOrRL" },
+                "custom_name": { "type": "string" }
+              },
+              "required": ["id"],
+              "unevaluatedProperties": false
+            }
+          ]
+        },
+        "range": { "type": "number", "exclusiveMinimum": 0 },
+        "custom_name": { "type": "string" }
+      },
+      "required": ["type", "entity", "range"],
+      "unevaluatedProperties": false
+    },
+    "and": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?and$" },
+        "objectives": { "type": "array", "items": { "$ref": "objective.json" }, "minItems": 1 }
+      },
+      "required": ["type", "objectives"],
+      "unevaluatedProperties": false,
+      "$comment": "Registered in code but absent from the docs. Completes when every child completes."
+    },
+    "or": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?or$" },
+        "objectives": { "type": "array", "items": { "$ref": "objective.json" }, "minItems": 1 }
+      },
+      "required": ["type", "objectives"],
+      "unevaluatedProperties": false
+    },
+    "not": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?not$" },
+        "objective": { "$ref": "objective.json" }
+      },
+      "required": ["type", "objective"],
+      "unevaluatedProperties": false
+    },
+    "item_craft": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?item_craft$" },
+        "item": { "$ref": "common.json#/$defs/itemPredicate" },
+        "components": { "$ref": "common.json#/$defs/componentMatcher" }
+      },
+      "required": ["type", "item"],
+      "unevaluatedProperties": false
+    },
+    "item_drop": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?item_drop$" },
+        "item": { "$ref": "common.json#/$defs/itemPredicate" },
+        "components": { "$ref": "common.json#/$defs/componentMatcher" }
+      },
+      "required": ["type", "item"],
+      "unevaluatedProperties": false
+    },
+    "item_equip": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?item_equip$" },
+        "item": { "$ref": "common.json#/$defs/itemPredicate" },
+        "slot": { "enum": ["mainhand", "offhand", "head", "chest", "legs", "feet"] },
+        "components": { "$ref": "common.json#/$defs/componentMatcher" }
+      },
+      "required": ["type", "item"],
+      "unevaluatedProperties": false
+    },
+    "item_obtain": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?item_obtain$" },
+        "item": { "$ref": "common.json#/$defs/itemPredicate" },
+        "components": { "$ref": "common.json#/$defs/componentMatcher" }
+      },
+      "required": ["type", "item"],
+      "unevaluatedProperties": false
+    },
+    "item_use": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?item_use$" },
+        "item": { "$ref": "common.json#/$defs/itemPredicate" },
+        "components": { "$ref": "common.json#/$defs/componentMatcher" }
+      },
+      "required": ["type", "item"],
+      "unevaluatedProperties": false
+    },
+    "stat": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?stat$" },
+        "stat": { "$ref": "common.json#/$defs/resourceLocation" },
+        "retroactive": { "type": "boolean", "default": true }
+      },
+      "required": ["type", "stat"],
+      "unevaluatedProperties": false,
+      "$comment": "stat is pattern-checked, not enumerated: the vanilla list in the docs is long and version-dependent, and QL4's manifest/registry cross-check owns existence. Custom (modded) stat ids must also pass."
+    },
+    "trample": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?trample$" }
+      },
+      "required": ["type"],
+      "unevaluatedProperties": false
+    },
+    "enchant": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?enchant$" },
+        "enchantment": { "$ref": "common.json#/$defs/resourceLocation" },
+        "level": { "type": "integer", "minimum": 1, "default": 1 },
+        "item": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type"],
+      "unevaluatedProperties": false,
+      "$comment": "All of enchantment/level/item are optional and additive when present; with none it tracks any enchant event."
+    },
+    "effect_added": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?effect_added$" },
+        "effect": { "$ref": "common.json#/$defs/resourceLocation" }
+      },
+      "required": ["type", "effect"],
+      "unevaluatedProperties": false
+    },
+    "visit_biome": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?visit_biome$" },
+        "biome": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "biome"],
+      "unevaluatedProperties": false
+    },
+    "visit_dimension": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?visit_dimension$" },
+        "dimension": { "$ref": "common.json#/$defs/resourceLocation" }
+      },
+      "required": ["type", "dimension"],
+      "unevaluatedProperties": false
+    },
+    "visit_position": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?visit_position$" },
+        "bounds": { "$ref": "common.json#/$defs/bounds" }
+      },
+      "required": ["type", "bounds"],
+      "unevaluatedProperties": false
+    },
+    "visit_structure": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?visit_structure$" },
+        "structure": { "$ref": "common.json#/$defs/tagOrRL" }
+      },
+      "required": ["type", "structure"],
+      "unevaluatedProperties": false
+    },
+    "quest_complete": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?quest_complete$" },
+        "quest": { "$ref": "common.json#/$defs/resourceLocation" }
+      },
+      "required": ["type", "quest"],
+      "unevaluatedProperties": false,
+      "$comment": "QL3 (reference resolution) and QL5 (cycle detection) operate on this field."
+    },
+    "read": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?read$" }
+      },
+      "required": ["type"],
+      "unevaluatedProperties": false
+    },
+    "advancement": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?advancement$" },
+        "advancement": { "$ref": "common.json#/$defs/resourceLocation" }
+      },
+      "required": ["type", "advancement"],
+      "unevaluatedProperties": false
+    },
+    "unobtainable": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?unobtainable$" }
+      },
+      "required": ["type"],
+      "unevaluatedProperties": false,
+      "$comment": "Hidden from the GUI; completable only via /questlog progress complete. The spec marks quests whose completion is external."
+    },
+    "origin": {
+      "$ref": "common.json#/$defs/objectiveBase",
+      "properties": {
+        "type": { "type": "string", "pattern": "^(questlog:)?origin$" },
+        "origin": { "$ref": "common.json#/$defs/resourceLocation" }
+      },
+      "required": ["type", "origin"],
+      "unevaluatedProperties": false,
+      "$comment": "Origins-compat objective, registered in code but absent from the docs. Lint may warn when the pack does not include Origins."
+    }
+  }
+}
