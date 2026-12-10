@@ -5,6 +5,16 @@ description: Generate, merge, lint and verify FTB Quests quest books — AutoQue
 
 # QuestGen — quest books for FTB Quests, generated and verified offline
 
+> **LEGACY (since M9, PLAN.md §12):** the primary toolchain is now the Go
+> binary — `go/ftb-questgen` in this repo (`ftb-questgen
+> scan / generate / build / merge / lint / layout / balance / verify`; the
+> replacement skill text is `docs/cutover/SKILL.md`). This Python tree is
+> kept for the parity reference and the **testbed tier**
+> (`testbed_gate.py`, the live check for generated books that Go
+> deliberately does not replace), and until `verify_load.py` is retired
+> after one release of Go-primary use. The text below describes the legacy
+> pipeline and is kept factual; do not extend it.
+
 Generate a questline for a mod with AutoQuestGen, fix its 1.20.1-era SNBT for
 1.21 targets, repair placeholder items against the pack's real jars, and
 create or update a quest book — with offline gates (lint, layout, line
