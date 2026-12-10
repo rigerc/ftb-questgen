@@ -21,6 +21,7 @@ func TestParseErrors(t *testing.T) {
 		{"empty input", ""},
 		{"stray close", "}"},
 		{"missing key", "{ : 1 }"},
+		{"colon in unquoted token", "{ v: minecraft:stone }"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,7 +58,8 @@ func TestScalarKinds(t *testing.T) {
 		{"false", KindBool},
 		{"item", KindIdent},
 		{"-", KindIdent},
-		{"minecraft:stone", KindIdent},
+		{"ftbquests.book", KindIdent},
+		{"v1.2+beta", KindIdent},
 	}
 	for _, tc := range cases {
 		f, err := Parse([]byte("{ v: " + tc.in + " }"))
@@ -84,7 +86,7 @@ func TestScalarAccessors(t *testing.T) {
 		}
 		return v.(*Scalar)
 	}
-	if s, _ := get("a").Text(); s != "hello\nworld" {
+	if s := get("a").Text(); s != "hello\nworld" {
 		t.Errorf("a.Text = %q", s)
 	}
 	if v, err := get("b").Int64(); err != nil || v != 128 {
@@ -96,7 +98,7 @@ func TestScalarAccessors(t *testing.T) {
 	if v, err := get("d").Bool(); err != nil || !v {
 		t.Errorf("d.Bool = %v, %v", v, err)
 	}
-	if s, _ := get("e").Text(); s != "item" {
+	if s := get("e").Text(); s != "item" {
 		t.Errorf("e.Text = %q", s)
 	}
 	// Overflow: raw preserved, typed read fails (a high-bit id must never be
@@ -141,7 +143,7 @@ func TestCanonicalScalars(t *testing.T) {
 	if got := NewString("é").Raw; got != "\"é\"" {
 		t.Errorf("NewString utf8 = %q", got)
 	}
-	if got := NewString("").Raw; got != `""` {
+	if got := NewString("").Raw; got != `""` {
 		t.Errorf("NewString empty = %q", got)
 	}
 	if got := NewLong(128).Raw; got != "128L" {
