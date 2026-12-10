@@ -1,0 +1,40 @@
+{
+	filename: "starter_kit"
+	icon: {
+		id: "minecraft:bundle"
+	}
+	id: "7B70000600000002"
+	loot_size: 3
+	order_index: 2
+	rewards: [
+		{
+			count: 8
+			id: "7B70000700020001"
+			item: {
+				count: 1
+				id: "minecraft:bread"
+			}
+			weight: 10.0f
+		}
+		{
+			count: 16
+			id: "7B70000700020002"
+			item: {
+				count: 1
+				id: "minecraft:torch"
+			}
+			weight: 10.0f
+		}
+		{
+			count: 6
+			id: "7B70000700020003"
+			item: {
+				count: 1
+				id: "examplemod:ore_ingot"
+			}
+			random_bonus: 4
+			weight: 5.0f
+		}
+	]
+	title: "Starter Kit"
+}

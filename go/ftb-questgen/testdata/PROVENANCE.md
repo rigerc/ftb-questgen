@@ -62,3 +62,11 @@ the code reads; jar files are text placeholders, not zip archives.
 | `pack/scan/cf-unreadable/` | detected but unreadable manifest.json → error |
 | `pack/scan/jars-only/` | no manifest anywhere → warned jar-filename-only scan |
 | `books/defects/r13/reward_tables/badcrate.snbt` | high-bit TABLE id (R13 over reward_tables/): Go-beyond-oracle, Python's R13 scans chapters+lang only (§6.13) |
+
+## specs/ and golden/build/ (internal/spec + internal/emit, M4)
+
+| path | source | stripped |
+|---|---|---|
+| `specs/twenty_quests.json` | crafted 20-quest examplemod questline (2 chapters, 12+8 quests): all 12 task and 12 reward types exercised, 3 authored `tables:` blocks (spec/chapter/quest level), authored + templated titles, `TODO:<key>` draft tokens | all content synthetic |
+| `golden/build/lang/` | `internal/emit` build of `specs/twenty_quests.json`, lang-style (1.21); regenerate with `go test ./internal/emit -run TestGoldenBooks -update`; ids are computed qids (module 0x70), no seed | generated, committed byte-identical |
+| `golden/build/inline/` | same spec, inline-style (1.20): text stays in the chapters, no lang dir | generated, committed byte-identical |

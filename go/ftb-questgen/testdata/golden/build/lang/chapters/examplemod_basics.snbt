@@ -1,0 +1,297 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "examplemod_basics"
+	group: "7B70000100000001"
+	icon: {
+		id: "examplemod:raw_ore"
+	}
+	id: "7B70010200000001"
+	images: [ ]
+	order_index: 0
+	quest_links: [ ]
+	quests: [
+		{
+			id: "7B70010300010000"
+			rewards: [
+				{
+					id: "7B7001050001000B"
+					type: "xp"
+					xp: 50
+				}
+			]
+			tasks: [
+				{
+					consume_items: false
+					count: 8L
+					id: "7B70010400010001"
+					item: {
+						count: 1
+						id: "examplemod:raw_ore"
+					}
+					type: "item"
+				}
+			]
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7B70010300010000"]
+			id: "7B70010300020000"
+			rewards: [
+				{
+					auto: "invisible"
+					count: 4
+					id: "7B7001050002000B"
+					item: "minecraft:coal"
+					random_bonus: 4
+					type: "item"
+				}
+			]
+			tasks: [
+				{
+					count: 12L
+					id: "7B70010400020001"
+					item: {
+						count: 1
+						id: "examplemod:ore_ingot"
+					}
+					type: "item"
+				}
+			]
+			x: 1.5d
+			y: -1.5d
+		}
+		{
+			dependencies: ["7B70010300020000"]
+			id: "7B70010300030000"
+			rewards: [
+				{
+					id: "7B7001050003000B"
+					item: {
+						count: 1
+						id: "minecraft:diamond"
+					}
+					team_reward: true
+					type: "item"
+				}
+			]
+			tasks: [
+				{
+					id: "7B70010400030001"
+					item: {
+						count: 1
+						id: "examplemod:ore_sword"
+					}
+					type: "item"
+				}
+			]
+			x: 3.0d
+			y: -2.25d
+		}
+		{
+			dependencies: ["7B70010300010000"]
+			id: "7B70010300040000"
+			rewards: [
+				{
+					id: "7B7001050004000B"
+					table_id: 8894609289826533377L
+					type: "choice"
+				}
+			]
+			tasks: [
+				{
+					entity: "examplemod:swamp_beast"
+					id: "7B70010400040001"
+					type: "kill"
+					value: 10L
+				}
+			]
+			x: 1.5d
+			y: 0.0d
+		}
+		{
+			dependencies: ["7B70010300040000"]
+			id: "7B70010300050000"
+			rewards: [
+				{
+					id: "7B7001050005000B"
+					type: "xp_levels"
+					xp_levels: 3
+				}
+			]
+			tasks: [
+				{
+					id: "7B70010400050001"
+					stat: "minecraft:custom"
+					type: "stat"
+					value: 25
+				}
+			]
+			x: 3.0d
+			y: -0.75d
+		}
+		{
+			dependencies: ["7B70010300040000"]
+			id: "7B70010300060000"
+			rewards: [
+				{
+					advancement: "examplemod:swarm_hunter"
+					id: "7B7001050006000B"
+					type: "advancement"
+				}
+			]
+			tasks: [
+				{
+					advancement: "examplemod:obtain_swarm_pearl"
+					id: "7B70010400060001"
+					type: "advancement"
+				}
+			]
+			x: 3.0d
+			y: 0.75d
+		}
+		{
+			dependencies: ["7B70010300010000"]
+			id: "7B70010300070000"
+			rewards: [
+				{
+					exclude_from_claim_all: true
+					id: "7B7001050007000B"
+					table_id: 8894609289826533377L
+					type: "random"
+				}
+			]
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "minecraft:lava"
+					id: "7B70010400070001"
+					type: "fluid"
+				}
+			]
+			x: 1.5d
+			y: 1.5d
+		}
+		{
+			dependencies: ["7B70010300020000"]
+			id: "7B70010300080000"
+			rewards: [
+				{
+					id: "7B7001050008000B"
+					table_id: 8894609289826533377L
+					type: "loot"
+				}
+			]
+			tasks: [
+				{
+					id: "7B70010400080001"
+					type: "energy"
+					value: 10000L
+				}
+			]
+			x: 3.0d
+			y: 2.25d
+		}
+		{
+			dependencies: ["7B70010300080000"]
+			id: "7B70010300090000"
+			rewards: [
+				{
+					count: 2
+					id: "7B7001050009000B"
+					item: "minecraft:golden_carrot"
+					random_bonus: 2
+					type: "item"
+				}
+				{
+					description: "You reached the Nether!"
+					id: "7B7001050009000C"
+					type: "toast"
+				}
+			]
+			tasks: [
+				{
+					dimension: "minecraft:the_nether"
+					id: "7B70010400090001"
+					type: "dimension"
+				}
+			]
+			x: 4.5d
+			y: 0.75d
+		}
+		{
+			dependencies: ["7B70010300090000"]
+			id: "7B700103000A0000"
+			rewards: [
+				{
+					command: "/give @p examplemod:fortress_key 1"
+					id: "7B700105000A000B"
+					permission_level: 2
+					type: "command"
+				}
+			]
+			tasks: [
+				{
+					id: "7B700104000A0001"
+					structure: "minecraft:fortress"
+					type: "structure"
+				}
+			]
+			x: 6.0d
+			y: -0.75d
+		}
+		{
+			dependencies: ["7B70010300090000"]
+			id: "7B700103000B0000"
+			rewards: [
+				{
+					id: "7B700105000B000B"
+					type: "xp"
+					xp: 75
+				}
+			]
+			tasks: [
+				{
+					biome: "minecraft:crimson_forest"
+					id: "7B700104000B0001"
+					type: "biome"
+				}
+			]
+			x: 6.0d
+			y: 0.75d
+		}
+		{
+			dependencies: [
+				"7B70010300020000"
+				"7B70010300030000"
+				"7B70010300040000"
+				"7B70010300050000"
+				"7B70010300060000"
+				"7B70010300070000"
+				"7B70010300080000"
+			]
+			id: "7B700103000C0000"
+			rewards: [
+				{
+					id: "7B700105000C000B"
+					table_id: 8894609289826533378L
+					type: "all_table"
+				}
+				{
+					id: "7B700105000C000C"
+					type: "custom"
+				}
+			]
+			tasks: [
+				{
+					id: "7B700104000C0001"
+					title: "Finish the basics"
+					type: "checkmark"
+				}
+			]
+			x: 4.5d
+			y: -0.75d
+		}
+	]
+}
