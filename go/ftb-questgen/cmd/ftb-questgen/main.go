@@ -35,7 +35,7 @@ Commands:
   scan       [--mods <dir>]   index items, recipes and tags from mod jars
   pack manifest build <mods>  build the pack's item-id manifest (-o items.json)
   lint       <book-dir>       offline SNBT rules (R1-R20) [--strict] [--json]
-  layout     <book-dir>       offline geometry gate (overlap/orphan/bounds)
+  layout     <book-dir>       offline geometry gate (overlap/orphan/bounds) [--json]
   merge      <book> <donor>   merge donor chapters into a copy of <book>
               --out <dir>      [--chapter NAME] [--title REGEX] [--seed TEXT]
   balance    <book-dir>       reward-balance report (report-only; --policy, --strict, --json)
@@ -79,12 +79,12 @@ func main() {
 	// M8 subcommands: lint gates wiring, balance, verify.
 	case "lint":
 		lintCmd(args)
+	case "layout":
+		layoutCmd(args)
 	case "balance":
 		balanceCmd(args)
 	case "verify":
 		verifyCmd(args)
-	case "layout":
-		notImplemented(cmd)
 	default:
 		fmt.Fprintf(os.Stderr, "ftb-questgen: unknown command %q\n\n%s", cmd, usage)
 		exitf(2, "flag misuse (see usage)")
@@ -112,7 +112,7 @@ func doctor() {
 		}
 		fmt.Printf("  %-28s %s\n", probe.name, probe.path)
 	}
-	fmt.Println("  status: M0 skeleton - only version/doctor are implemented")
+	fmt.Println("  status: all subcommands implemented (M0-M9); verify needs the quest bridge or --payload")
 }
 
 // env reads the first non-empty variable; FTBQ_* is the documented name and

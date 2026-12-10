@@ -260,7 +260,13 @@ func Run(opts Options) (Result, error) {
 	// file that will gain keys. Added: the donor chapters.
 	var overwritten []string
 	if len(plan.Add) > 0 {
-		overwritten = append(overwritten, "chapter_groups.snbt")
+		// Back up the groups file only when the target has one: an
+		// inline-style target (or any book without chapter_groups.snbt)
+		// gets a created file — nothing to back up (M9: a 1.20-style
+		// book without groups is a normal merge target).
+		if _, err := os.Stat(filepath.Join(opts.Out, "chapter_groups.snbt")); err == nil {
+			overwritten = append(overwritten, "chapter_groups.snbt")
+		}
 	}
 	if base.Style() == book.StyleLang && len(donor.Lang) > 0 {
 		keepID := mergedIDs(remap)
