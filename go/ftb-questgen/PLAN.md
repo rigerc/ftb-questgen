@@ -117,10 +117,16 @@ What the pinned source settles, and what it corrected in the earlier plan:
    - **Unknown item ids load "successfully".** FTB substitutes a placeholder (barrier
      block) and carries on; the error is logged by `minecraft/ItemStack`
      (`Tried to load invalid item: '…'`), not by FTB Quests, so the book still reports a
-     happy quest count. Consequence: `verify`'s two GETs cannot catch a typo'd item — the
-     offline defense is checking *book* item refs against the `internal/pack` scan (M7),
-     not just spec items. (`testbed.py` docs; their `validate.py` checks refs against
-     scraped manifests for the same reason.)
+     happy quest count. Consequence: `verify`'s two GETs cannot catch a typo'd item. The
+     settled offline defense is checking *book* item refs (not just spec items) against
+     an **item-id manifest built once per pack** — lang keys + recipe results from the
+     jars themselves, the dotted-namespace trap handled; the canonical skill's
+     `manifest.py build/check` wraps FUQ's `extract_item_ids.py` — instead of
+     re-scanning jars on every check. Unknown ids are **WARN**, never hard: a lang-key
+     manifest is a proxy for the registry, not the registry (the skill's merge
+     `--validate-items` refusal is the deliberate strict case — a cross-pack donor full
+     of unknown ids was scanned from the wrong pack). `internal/pack` gets a manifest
+     build/check mode in M7 (§8); the live backstop is the testbed tier below.
    - **Display text goes through FTB Library's text parser at render time.** `&` followed
      by whitespace or an unknown code errors in-game ("Invalid formatting! You must escape
      whitespace after & with \&") and `{` opens a substitution; nothing fails at load and
@@ -220,7 +226,7 @@ internal/style/          lang-style vs inline-style detection, text placement
 internal/ids/            computed qid allocation (§6.5/§8), seeded sha256 mint/restamp, safe repair
 internal/schema/         task/reward type registry + required fields, shape names
 internal/spec/           spec schema, decode, validation, item-id resolution
-internal/pack/           jar scanning: items, recipes, tags, nested jars
+internal/pack/           jar scanning: items, recipes, tags, nested jars; item-id manifest build/check (§8)
 internal/gen/            generation: recipe/item graph -> draft spec per mod
 internal/layout/         DAG → coordinates; geometry checks (overlap/orphan/bounds)
 internal/gates/          lint rules R1–R20; findings type shared with layout
@@ -307,8 +313,8 @@ keeps them positive — and are built through the same type.
    is never written by `merge`.
 10. **Verify is two GETs**, joined on `filename`; report missing / re-id'd / blank title /
     group fallback / quest-count / extra. Verify cannot see typo'd item ids (§1.7: FTB
-    substitutes barrier blocks and the load stays happy) — that is the `pack`-backed item
-    check's job, not verify's.
+    substitutes barrier blocks and the load stays happy) — that is the manifest-backed
+    item check's job (§1.7, §8), not verify's.
 11. **Style adapters, not forks.** `internal/style` exposes detection plus per-style text
     encoding; the model is style-neutral. A later format is an adapter.
 12. **Generation emits specs, never books.** `generate` → spec → human review → `build` →
@@ -326,7 +332,7 @@ keeps them positive — and are built through the same type.
 | **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; generated ids are computed qids on the §8 scheme (module from the spec, reserved block 0x70–0x7F); output lints and lays out clean; both style fixtures load |
 | **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path |
 | **M6** | `internal/gates` R14–R20 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19), **R20 silent task types** (settled, server-verified: `stage` is HARD — FTB silently rewrites it to `type: "custom"` and the quest can never complete — `location` is WARN; ported from FUQ's `validate.py` via the canonical skill, §1.7); `--strict` promotes the warn rules; the TODO-prose flag rides R9 (templating residue), not a new number — R20 is taken; the unescaped `&`/`{` display rules stay candidates (§1.7) until pinned |
-| **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` fails on an item the pack lacks; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
+| **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` warns on an item the pack lacks (WARN per the §1.7 manifest decision); `pack manifest build` produces a manifest for a fixture pack that `spec check` and merge item validation read instead of rescanning jars; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
 | **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
 | **M9** | parity + cutover | generate/build/merge/verify/balance pass on 3 mods in both styles; generated specs for a mod produce byte-identical books across reruns and OSes; SKILL.md points at the binary; Python tree marked legacy |
 
@@ -380,6 +386,14 @@ that:
    chapter-level prerequisite quests instead of per-item chains.
 5. Cross-mod links are first-class: a machine requiring iron ingots depends on the iron
    quest rather than duplicating one. A cycle in the graph is a hard generation error.
+
+**Item manifests.** The typo'd-item defense (§1.7) runs on a **build-once item-id
+manifest**, not per-check jar rescans: `pack manifest build <mods> -o items.json` writes
+one manifest per pack (item ids from lang keys + recipe results, the dotted-namespace
+trap handled — the skill's `manifest.py` wrapping FUQ's `extract_item_ids.py` is the
+reference), and every item check — `spec check`, merge item validation, the lint's
+unknown-item warnings — reads it first (flag/env override; the live jar scan stays the
+fallback, and the check says which source ran). Unknown ids are **WARN** (§1.7).
 
 **Tasks and rewards.** Task type follows the recipe: crafting → `item` of the result;
 tag-scoped recipes → an `item` task with the tag's alternatives; smelting/cooking chains →
