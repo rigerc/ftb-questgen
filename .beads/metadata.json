@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "ftb_ques",
+  "project_id": "92978e75-8f1a-41f8-a62c-792c567ccbfe"
+}
