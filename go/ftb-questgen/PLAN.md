@@ -111,9 +111,10 @@ What the pinned source settles, and what it corrected in the earlier plan:
    instead — explicit beats silent rename.
 6. **`parseCodeString` accepts `-` and a `#`-prefixed id** as "no id". The parser must
    tolerate both forms on read and never emit them.
-7. **Candidate facts from the vendored ftb-universal-questbook tools.** Observed on their
-   server, not yet settled against our pins — check each against `v2101.1.40` /
-   `v2001.4.22` before relying on it:
+7. **Facts from the vendored ftb-universal-questbook tools.** Originally candidates; the
+   canonical skill's FUQ refactor has since verified the load-critical ones against a
+   real server and adopted them (the bullets marked settled below) — the unverified
+   remainder still needs a check against `v2101.1.40` / `v2001.4.22` before relying on it:
    - **Unknown item ids load "successfully".** FTB substitutes a placeholder (barrier
      block) and carries on; the error is logged by `minecraft/ItemStack`
      (`Tried to load invalid item: '…'`), not by FTB Quests, so the book still reports a
