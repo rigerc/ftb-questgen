@@ -63,12 +63,24 @@ earlier prose, and the upstream source settles the remaining questions.
 | `skills/questgen/references/snbt-format.md` | current skill | SNBT grammar, id format, item-object shapes, localization file layout |
 | `skills/questgen/references/tasks-and-rewards.md` | current skill | 11 task types, 12 reward types, required fields per type |
 | `skills/questgen/references/styling.md` | current skill | shapes, sizes, themes, color/icon modifiers |
-| `skill/scripts/*.py` | working tool (see §0 reference policy) | behavioral reference and parity oracle: lint findings (R1–R19), layout thresholds, merge/restamp semantics, balance flags, fixtures |
+| `skill/scripts/*.py` | working tool (see §0 reference policy) | behavioral reference and parity oracle: lint findings (R1–R19 in this snapshot; the canonical skill is at R1–R20), layout thresholds, merge/restamp semantics, balance flags, fixtures |
 | AutoQuestGen (`work/AutoQuestGen`) | commit `e03fc55639ab8bdeaf7ba9ec936fd2b5a5f8bce6` (per `skill/scripts/bootstrap.sh`) | draft-source reference only; its heuristics and its build path are explicitly not ported (§0) |
 | `FTBTeam/FTB-Quests` | tag **`v2101.1.40`** (1.21.1) | `BaseQuestFile`, `QuestObjectBase`, `Chapter`, `Quest`, `Task`, `Reward`, `TranslationKey` |
 | `FTBTeam/FTB-Quests` | tag **`v2001.4.22`** (1.20.1) | same, for the inline-text generation |
-| `references/ftb-universal-questbook/tools/` | vendored study copy (MIT, gitignored) | independent corroboration and rule candidates: computed ids (`qid.py`), canonical SNBT writer (`snbt.py`), library linter (`validate.py`), server testbed (`testbed.py`) |
+| `references/ftb-universal-questbook/tools/` | vendored study copy (MIT, gitignored); **adopted by the canonical skill, pin `c9ad273`** | no longer rule candidates: computed ids (`qid.py`), canonical SNBT writer (`snbt.py`), library linter (`validate.py` → R20), server testbed (`testbed.py` → the skill's testbed tier). Settled by the skill's FUQ refactor, see below |
 | `references/qbedit/` | vendored study copy (MIT, gitignored) | **Go-native** SNBT parser/encoder (`snbt/`, PEG-generated) and book model (`internal/app/quests.go`): closest existing implementation of M1/`internal/book`; its encoder's normalization is the documented anti-pattern (§1.8) |
+
+**The canonical skill is ahead of this plan.** The questgen skill in the `minecraft`
+repo (`.agnostic-ai/skills/questgen`) went through a FUQ refactor (commits P0–P6,
+vendoring the engine above at pin `c9ad273`) and has already landed what earlier
+revisions of this plan still listed as open or candidate: computed ids on the qid
+scheme with the reserved module block (§6.5, §8), R20 silent task types verified
+against a live server (§1.7), build-once item manifests (§1.7, §8), the
+canonical-writer write policy (§6.2, M5), and a throwaway-server testbed tier
+(§1.7, §10). This repo's `skill/` snapshot predates that refactor — where the
+snapshot and the canonical skill disagree, the canonical skill wins, and where a
+row below understates the skill's current behavior the skill is the oracle: the
+row describes what Go must reach, not less.
 
 **Do not use `main`.** It is the MC 26.1 line (mod version 10) and has moved on from the
 format we write; it is useful only to see where the format is going.
