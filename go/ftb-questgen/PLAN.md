@@ -183,7 +183,9 @@ What the pinned source settles, and what it corrected in the earlier plan:
 - **Native output for the target style.** 1.21-style books get lang keys from the start;
   1.20-style books stay inline. No upconverter step in either direction.
 - **Generation is core.** The binary synthesizes quest content for mods from the pack scan:
-  recipe/item/tag data becomes a draft spec — progression DAG, tasks, rewards, dependencies.
+  recipe/item/tag data becomes a draft spec — progression DAG, tasks, reward objects (item
+  rewards from the pack scan, the AAG xp-fallback curve, a lean/standard/generous scale;
+  §8), dependencies.
   AutoQuestGen's *approach* is a reference (§0 policy); its code is not ported and not run.
 - **Specs are the reviewable artifact.** `generate` emits a spec per mod, not a book; a
   human reviews and edits it before anything touches a live book. Structural text (titles,
@@ -237,7 +239,7 @@ paths. Every one of those is replaced by a portable primitive, and each rule is 
 ```
 cmd/ftb-questgen/        CLI: subcommand dispatch, flag parsing, exit codes
 internal/snbt/           tokenizer, parser, writer; document model preserving unknowns
-internal/book/           chapters, quests, tasks, rewards, groups, lang; load/save
+internal/book/           chapters, quests, tasks, rewards, reward tables, groups, lang; load/save
 internal/style/          lang-style vs inline-style detection, text placement
 internal/ids/            computed qid allocation (§6.5/§8), seeded sha256 mint/restamp, safe repair
 internal/schema/         task/reward type registry + required fields, shape names
@@ -263,6 +265,7 @@ decoding. No CLI framework (stdlib `flag` per subcommand), no logging framework.
 type Book struct {
     Style    style.Kind        // Lang or Inline
     Chapters []Chapter         // ordered by filename (byte order)
+    Tables   []RewardTable     // quests/reward_tables/*.snbt, same order
     Groups   []Group
     Lang     map[string]LangValue
     Data     DataSettings
@@ -283,6 +286,14 @@ type Quest struct {
     Rewards  []Reward
     Deps     []string          // ids inside the chapter
     Desc     []string          // lang-style: emitted to lang; inline-style: stays here
+}
+
+type RewardTable struct {
+    ID          ID
+    Title       string
+    LootSize    int
+    EmptyWeight int
+    Rewards     []Reward          // weighted entries, same shapes as quest rewards
 }
 
 type LangValue struct { String string; List []string }  // title | subtitle | desc
@@ -343,17 +354,21 @@ keeps them positive — and are built through the same type.
 12. **Generation emits specs, never books.** `generate` → spec → human review → `build` →
     book. There is no path from the pack scan to a mergeable file that does not go through
     a reviewed spec.
+13. **Reward tables are files too.** `quests/reward_tables/*.snbt` load into the model and
+    round-trip like chapters. A table id obeys the same `[2, 2^63)` rule — FTB regenerates
+    bad table ids exactly like quest ids, taking every `table_id` ref with it. A table
+    never moves without the quests that reference it; refs are resolved, not re-stamped.
 
 ## 7. Milestones
 
 | # | scope | acceptance |
 |---|---|---|
 | **M0** | module, CLI surface, `version`, `doctor`, CI matrix, `.gitattributes` | `go build/vet` clean on linux+windows+darwin; `GOOS=windows CGO_ENABLED=0 go build` succeeds; unknown command exits 2 |
-| **M1** | `internal/snbt` + `internal/book` + `internal/fsutil` | parse every chapter of a real **CRLF** 26-chapter book and re-emit **byte-identical** on all three OSes; `-`/`#` ids tolerated; unquoted longs survive; case-collision fixture errors. Landed: trivia-preserving document model (every whitespace/comment/comma run stored verbatim, incl. file-level lead/trail trivia); round-trip goldens in `testdata/` (host-crlf, donor, merged, inline, qbedit `test_rt*.snbt`, edge LF+CRLF). The 26-chapter book itself is not committable; the largest real chapter here is qbedit's `test_rt.snbt` plus the CRLF fixture book. The parser also preserves the merged-book lang artifact's stray commas/comments verbatim. |
-| **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec`. Landed: `ids` is a distinct ID type — `Parse` rejects `>= 2^63` as an error (never a wrapped value) and rejects the `-`/`#` no-id forms (documented there: the book layer normalizes both to `""`, settling the M1 open question); `New(key, seed)` = sha256 over `"key\x1fseed"` bumped out of {0,1} (FTB's minting domain; Python's `new_id` only lifts 0→1 — divergence noted, p ≈ 2⁻⁶²), `Restamp(old, key, seed)` hashes `"key:old"` so the restamped goldens reproduce byte-for-byte (pinned against `restamp_book.py` vectors); `gates` implements R1–R13 with the `Finding` type shared with layout. Parity: host-crlf, merged, inline exact; donor exact except the three Python findings caused by its ±7-line `image:`-proximity false positive (documented in `TestParityDonorBook`); R6 resolves real quest-level cycles (the Python chapter-stem graph cannot — `TestDefectFixtures/r6` proves it). Twelve one-book-per-rule negative fixtures in `testdata/books/defects/`, each run through the Python oracle before the Go expectation was written. |
-| **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids |
-| **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields; generated ids are computed qids on the §8 scheme (module from the spec, reserved block 0x70–0x7F); output lints and lays out clean; both style fixtures load |
-| **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path; untouched files byte-identical, touched files (merged chapters, groups, lang) converge to the canonical writer's alphabetical-key output (§6.2) |
+| **M1** | `internal/snbt` + `internal/book` + `internal/fsutil` | parse every chapter of a real **CRLF** 26-chapter book **and its `reward_tables/` files** and re-emit **byte-identical** on all three OSes; `-`/`#` ids tolerated; unquoted longs survive; case-collision fixture errors. Landed: trivia-preserving document model (every whitespace/comment/comma run stored verbatim, incl. file-level lead/trail trivia); round-trip goldens in `testdata/` (host-crlf, donor, merged, inline, qbedit `test_rt*.snbt`, edge LF+CRLF). The 26-chapter book itself is not committable; the largest real chapter here is qbedit's `test_rt.snbt` plus the CRLF fixture book. The parser also preserves the merged-book lang artifact's stray commas/comments verbatim. |
+| **M2** | `internal/ids` + `internal/gates` R1–R13 | lint reproduces the Python findings on the same fixtures — R8 resolves `table_id` / `reward_table:` refs against `Book.Tables`, so M1 must load them; high-bit id is hard; `ids.Parse` rejects it; minting never yields 0/1; CI grep finds no `os/exec`. Landed: `ids` is a distinct ID type — `Parse` rejects `>= 2^63` as an error (never a wrapped value) and rejects the `-`/`#` no-id forms (documented there: the book layer normalizes both to `""`, settling the M1 open question); `New(key, seed)` = sha256 over `"key\x1fseed"` bumped out of {0,1} (FTB's minting domain; Python's `new_id` only lifts 0→1 — divergence noted, p ≈ 2⁻⁶²), `Restamp(old, key, seed)` hashes `"key:old"` so the restamped goldens reproduce byte-for-byte (pinned against `restamp_book.py` vectors); `gates` implements R1–R13 with the `Finding` type shared with layout. Parity: host-crlf, merged, inline exact; donor exact except the three Python findings caused by its ±7-line `image:`-proximity false positive (documented in `TestParityDonorBook`); R6 resolves real quest-level cycles (the Python chapter-stem graph cannot — `TestDefectFixtures/r6` proves it). Twelve one-book-per-rule negative fixtures in `testdata/books/defects/`, each run through the Python oracle before the Go expectation was written. |
+| **M3** | `internal/layout` | `layout` finds 0 hard on the real book and 3 test donors; synthetic overlap/stacked/orphan fixtures fail naming both ids. Landed: `CheckBook`/`CheckChapter`/`CheckDir` reuse `gates.Finding` with rules L1–L10 mirroring the canonical skill's `layout_check.py` (L1 overlap `< 0.75×min(size)`, L2 stacked, L3 bounds, L4 orphan WARN, L5 long edge WARN, L8 image adrift WARN, L9 line-under-node WARN, L10 redundant dep WARN, shadowing L9); `Place`/`Tiers`/`Nodes` implement `layout_fix.py`'s tiered scheme (tier = longest-path depth, column = tier, stable rows + barycenter sweeps, cycle-safe) — placement parity pinned against a 29-quest/11-tier golden, and placed output passes the geometry gate (the §6.6 emitter contract). Read-only checks + placement function; writing `x`/`y` through the trivia-preserving model is the emitter's job (M4). Deferred: L6 title overflow (cosmetic), L7 (needs the M7 item index); documented deltas: `quest_links` not nodes, lowercase-hex ids counted (the oracle's regex skips them), `default_hide_dependency_lines` read as a parsed bool. Fixtures: `testdata/layout/` (8 synthetic chapters), `testdata/books/qbedit-grid` (real 29-quest grid). |
+| **M4** | `internal/schema` + `internal/spec` + `internal/style` + `internal/emit` | a 20-quest spec builds a donor book; the 11 task / 12 reward types from the reference are modelled with required fields — item rewards carry `count`/`random_bonus`/object-form items, `auto`/`team_reward` pass through, quests may carry authored `tables:` blocks and named `table:` refs; the emitter writes `reward_tables/`; generated ids are computed qids on the §8 scheme (module from the spec, reserved block 0x70–0x7F); output lints and lays out clean; both style fixtures load |
+| **M5** | `internal/merge` | one command merges into a copy of the real book: CRLF preserved, group reused by title, `order_index` bumped, `data.snbt` untouched, backup written, re-merge refused; refuses while the bridge port answers. Table-aware: referenced donor tables copy in id-preserving (same id + same content reuses, same id + different content is a hard error), unreferenced ones are dropped and reported, the result lints clean incl. R8; a qid-scheme donor keeps its ids (conservative renumbering only, §8), a foreign donor is restamped on the seeded path; untouched files byte-identical, touched files (merged chapters, groups, lang) converge to the canonical writer's alphabetical-key output (§6.2) |
 | **M6** | `internal/gates` R14–R20 | known task/reward types with required fields (R14), `data.snbt` schema (R15), custom rewards ↔ KubeJS with `--kubejs` (R16), color codes (R17), unnamed group/chapter titles (R18), crate rarity naming (R19), **R20 silent task types** (settled, server-verified: `stage` is HARD — FTB silently rewrites it to `type: "custom"` and the quest can never complete — `location` is WARN; ported from FUQ's `validate.py` via the canonical skill, §1.7); `--strict` promotes the warn rules; the TODO-prose flag rides R9 (templating residue), not a new number — R20 is taken; the unescaped `&`/`{` display rules stay candidates (§1.7) until pinned |
 | **M7** | `internal/pack` + `internal/gen` (§8) | `scan` indexes 284 jars incl. one nested (`META-INF/*/mod/*.jar`) on all OSes without symlinks; `spec check` warns on an item the pack lacks (WARN per the §1.7 manifest decision); `pack manifest build` produces a manifest for a fixture pack that `spec check` and merge item validation read instead of rescanning jars; `generate` produces draft specs for 3 content mods that pass `spec check` (prose warnings only) and build into books with zero hard lint/layout findings; regeneration byte-identical; golden spec from a fixture jar |
 | **M8** | `internal/balance` (§9), `internal/verify`, YAML specs, `--json` everywhere | `balance` reports the §9 metrics and the five flags, exits 0 by default, reproduces the Python findings on the same book; `verify` reproduces the Python findings from a recorded `GET /quests` payload; every command emits JSON |
@@ -420,9 +435,39 @@ fallback, and the check says which source ran). Unknown ids are **WARN** (§1.7)
 
 **Tasks and rewards.** Task type follows the recipe: crafting → `item` of the result;
 tag-scoped recipes → an `item` task with the tag's alternatives; smelting/cooking chains →
-observation or item of the intermediate. Rewards come from the §9 balance curve (xp by
-chapter index, plain item rewards); reward *tables* are never generated — they are
-authored content and are reused from the target book when the merge happens.
+observation or item of the intermediate.
+
+**Reward assignment (AAG semantics, clean-room — from the pinned `e03fc556` source).**
+Spec quest `rewards` are full reward objects, modelled by `internal/schema` with per-type
+required/optional fields: item (`item` string or object form, `count`, `random_bonus`),
+xp / xp_levels, table-backed (`loot` / `choice` / `all_table` → named spec tables),
+command, advancement, toast, custom. `team_reward` and `auto`
+(`disabled|enabled|invisible`) pass through on every type; unknown fields are errors
+(§6.7).
+
+- **Generated item rewards.** The generator proposes item rewards from the pack scan —
+  the mod's own items are the pool: the headline item for chapter-finale / deep-DAG
+  quests, utility and decorative items sprinkled per policy. Selection is deterministic
+  in registry-name byte order; counts are policy-capped; reward items resolve against
+  the pack scan exactly like task items.
+- **XP fallback curve.** A quest that ends with no rewards gets one `xp` reward =
+  `base + perChapter × chapterIndex` (+ `perDepth × depth` if the policy sets it,
+  default 0) — AAG's fallback rule; quests with authored rewards are never augmented.
+  Defaults (`base 50`, `perChapter 25`) are AAG's curve and §9's defaults.
+- **Reward scale.** `--reward lean|standard|generous` (mult 0.5 / 1 / 2;
+  `--reward-mult N` to override) scales `xp`/`xp_levels` amounts and item `count`s,
+  floored at 1 — a build-time post-pass over the spec, so one reviewed spec re-emits at
+  any generosity. Item `random_bonus` is never scaled.
+- **Normalization.** Build combines a quest's multiple same-type xp rewards into one
+  (first id kept, totals preserved — AAG's `_combine_quest_xp_rewards`), so §9's
+  per-quest metrics stay readable.
+- **Table interlock.** Authored spec `tables:` blocks and named refs resolve at build;
+  an unresolvable name is a **hard error naming the ref** — we do not inherit AAG's
+  warn-and-skip, which silently drops rewards. Table-backed reward types are never
+  *generated*, only resolved from authored content; tables are reused from the target
+  book at merge time (§6.13).
+- **Still never generated:** `command` (arbitrary server commands) and `custom` (needs
+  the R16 KubeJS handler). Humans may author them in a reviewed spec.
 
 **Prose.** Titles and subtitles are templated from item display names. Description lines
 are emitted as `TODO:<key>` placeholder tokens. `spec check` reports them as warnings and
@@ -434,12 +479,20 @@ unflagged.
 prerequisite chain length; the layout oracle (§5, `internal/layout`) places and checks the
 generated tree, so generated output must lay out clean or the command fails.
 
-**Not generated:** artwork, shops, themes, reward tables, prose, campaign arcs.
+**Not generated:** artwork, shops, themes, prose, campaign arcs. Reward *tables* and
+table-backed rewards are authored content the spec may carry and build resolves
+(§8 Reward assignment), never generated.
 
 **M7 acceptance adds:** draft specs generate for 3 content mods of the real pack; each
 passes `spec check` (prose warnings only) and builds into a book with zero hard
 lint/layout findings; regeneration is byte-identical; a fixture jar with known recipes
-produces a golden spec.
+produces a golden spec. Reward acceptance (§8): the golden spec shows the reward
+assignment — item rewards with the xp fallback visible (a quest with authored rewards
+stays untouched, one without gets the curve); reward items resolve against the pack scan
+(`spec check` fails on a reward item the pack lacks); an unresolvable `table:` ref
+errors with the ref named; one spec emitted at lean/standard/generous gives three
+goldens differing only in scaled amounts, floored at 1; the generated book passes
+`balance --policy` with zero flags under default settings.
 
 ## 9. Rewards balance (report-only)
 
@@ -463,16 +516,22 @@ script skips single-line `rewards: [{ ... }]` objects entirely).
 **Policy** (all optional, defaults match the generator's own curve):
 
 ```json
-{ "xp":     { "base": 50, "perChapter": 25, "tolerance": 2.0 },
+{ "xp":     { "base": 50, "perChapter": 25, "perDepth": 0, "tolerance": 2.0 },
   "items":  { "outlier": 6.0, "stackScale": 64 },
   "tables": { "maxEmptyChance": 0.5 },
+  "scale":  1.0,
   "strict": false }
 ```
 
 Flags: `xp outlier` (actual/expected outside `tolerance`, needs ≥ 4 XP rewards for a stable
 median), `item outlier`, `stingy table`, `empty quest`, `command reward`, `duplicate reward`.
-Expected XP per chapter is `base + perChapter × chapterIndex` — the generator's documented
-curve — so the report compares against intent, not against whatever the book happens to do.
+Expected XP per chapter is `base + perChapter × chapterIndex` (+ `perDepth × depth`) — the
+generator's documented curve (§8) — so the report compares against intent, not against
+whatever the book happens to do. The same policy file feeds `generate` (`--rewards`) and
+`balance` (`--policy`): generation writes the curve, balance checks the result against it.
+`scale` records the `--reward` level the book was built at (lean 0.5 / standard 1 /
+generous 2), so cross-generosity comparisons state themselves; the curve defaults assume
+`standard`.
 
 **Exit codes**: `0` whenever a report was produced, flags or not. `--strict` turns flags into
 exit `1` for CI use. Balance must never be part of the merge gate: taste does not block a
@@ -516,6 +575,15 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
   regenerations across reruns and OSes; a crafted-cycle fixture must fail generation with a
   hard error naming the cycle; `TODO:` prose tokens flagged by `spec check` and R9
   (templating residue; R20 is the silent-task-type rule).
+- **Reward fixtures (M4/M7).** Item object-form with `count`, `random_bonus`,
+  `team_reward`, `auto: invisible`; unknown-field negative; xp-fallback fixture; scale
+  goldens (same spec × lean/standard/generous, byte-diff limited to scaled amounts); an
+  unresolvable `table:` ref errors naming the ref — AAG's warn-and-skip is deliberately
+  not reproduced, and the fixture comment says why.
+- **Reward-table fixtures (M1/M2/M5).** `reward_tables/` in the round-trip golden set;
+  negative fixtures for a table id ≥ 2^63, a case-colliding `reward_tables/` filename,
+  and a donor table whose id collides with the target's but whose content differs
+  (merge hard-errors, never silently re-ids or overwrites).
 
 ## 11. Risks
 
@@ -528,6 +596,8 @@ book that must report zero flags; plus a golden metrics JSON so drift is visible
 | Layout quality is subjective | geometry gate is the contract; prose and icons are authored |
 | Generated progression is wrong for a mod | the spec is reviewed before build; `balance` flags curve drift; `--density`/`--max-depth` shape the DAG; a bad generation is a spec fix, not a book fix |
 | Spec authoring is the real cost | `generate` produces the draft spec (§8); ship a 20-quest example; `spec check` explains every failure; M9 can also ingest an AutoQuestGen draft |
+| Merged quests reference tables with colliding ids or drifting content | id-preserving copy; content diff is a hard error; tables are never silently re-id'd or overwritten |
+| Generated item rewards invent economy value the tool cannot know | scan-pool rewards are capped and scaled by policy; `balance` reports outliers; generosity is a visible build knob (`--reward`), not baked into the spec |
 
 ## 12. Cutover
 
