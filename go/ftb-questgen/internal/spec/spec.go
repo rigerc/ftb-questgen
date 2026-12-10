@@ -169,7 +169,13 @@ func (o *Object) IntValue(name string) int64 {
 // ItemOf resolves the object's `item` field to an item id and optional
 // count, in either the string or the object form.
 func (o *Object) ItemOf() (string, *int64, bool) {
-	f, ok := o.Field("item")
+	return o.ItemOfNamed("item")
+}
+
+// ItemOfNamed resolves any item-ref field (the reward item and the task
+// item both decode to String / ItemRef / Item).
+func (o *Object) ItemOfNamed(name string) (string, *int64, bool) {
+	f, ok := o.Field(name)
 	if !ok {
 		return "", nil, false
 	}
