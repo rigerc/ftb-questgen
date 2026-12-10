@@ -257,6 +257,32 @@ func TestScanPrismComponentsAndName(t *testing.T) {
 	}
 }
 
+// TestScanPrismMinecraftLayout: current Prism instances keep the game dir
+// at <instance>/minecraft — dni verification against real instances
+// (2026-12-10) found the old .minecraft-only chain silently scanned zero
+// mods there. The chain must resolve minecraft/mods first, and the indexed
+// metadata must win over the jar listing.
+func TestScanPrismMinecraftLayout(t *testing.T) {
+	rec, err := Scan(fixture(t, "scan", "prism-minecraft-layout"),
+		WithIndexReader(stubIndexReader{}))
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if rec.Source != SourcePrism {
+		t.Errorf("source = %q, want %q", rec.Source, SourcePrism)
+	}
+	var got []string
+	for _, m := range rec.Mods {
+		if m.From != "index" {
+			t.Errorf("mod %s came from %q, want the .index metadata", m.FileName, m.From)
+		}
+		got = append(got, m.FileName)
+	}
+	if !reflect.DeepEqual(got, []string{"jei-1.20.1-forge-15.3.0.4.jar", "torchmaster-3.3.1.jar"}) {
+		t.Errorf("mods = %v, want the indexed entries from minecraft/mods/.index", got)
+	}
+}
+
 // TestScanWalksUpAndUsesChildModsDir: pointing Scan at a Prism instance's
 // .minecraft resolves the root above it and still finds the jars in the
 // child mods directory.

@@ -11,6 +11,14 @@
 //   - Tables: [a] and [a.b.c] headers; keys and values below each header are
 //     scoped to it, as in TOML. Top-level keys must appear before the first
 //     header (TOML rule).
+//   - Arrays of tables: [[a]] and [[a.b]] headers — the real Prism/packwiz
+//     metadata uses them ([[x-prismlauncher-dependencies]] follows
+//     [update.curseforge] in every Prism-managed .pw.toml, dni 2026-12-10).
+//     Each [[a]] appends a fresh table to the array at a; consumers read it
+//     as a KindArray of KindTable values. Sub-tables of the LAST element
+//     ([a.b] after [[a]]) scope into that element, as in TOML — the reader
+//     needs only the flat shape, so the nested-header case is accepted but
+//     unexercised by fixtures.
 //   - Keys: bare ([A-Za-z0-9_-]+, which covers x-prismlauncher-loaders and
 //     mod-id), basic-quoted ("..."), literal-quoted ('...'), and dotted
 //     (a.b.c). Whitespace around dots is allowed.
@@ -25,7 +33,7 @@
 //
 //   - Multi-line strings (""" and ”') and multi-line literal strings.
 //   - Floats (1.5, 1e5), dates and times (2024-01-02, 07:32:00).
-//   - Inline tables ({ a = 1 }) and arrays of tables ([[a]]).
+//   - Inline tables ({ a = 1 }).
 //   - Unknown escape sequences, surrogates in \u escapes, control characters
 //     in strings (tab excepted).
 //   - Duplicate keys and table redefinitions.
@@ -165,8 +173,10 @@ func Parse(data []byte) (*Table, error) {
 		}
 		if p.peek() == '[' {
 			p.advance() // '['
+			isAOT := false
 			if !p.eof() && p.peek() == '[' {
-				return nil, p.errorf("array-of-tables [[...]] is not supported by this parser")
+				isAOT = true
+				p.advance() // second '['
 			}
 			path, err := p.parseKeyPath()
 			if err != nil {
@@ -175,10 +185,19 @@ func Parse(data []byte) (*Table, error) {
 			if err := p.expect(']'); err != nil {
 				return nil, err
 			}
+			if isAOT {
+				if err := p.expect(']'); err != nil {
+					return nil, err
+				}
+			}
 			if err := p.expectEOL(); err != nil {
 				return nil, err
 			}
-			cur, err = root.openTable(path, p.line)
+			if isAOT {
+				cur, err = root.openTableArray(path, p.line)
+			} else {
+				cur, err = root.openTable(path, p.line)
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -213,6 +232,18 @@ func (t *Table) openTable(path []string, line int) (*Table, error) {
 	cur := t
 	for i, key := range path {
 		if v, ok := cur.vals[key]; ok {
+			// An intermediate path element that holds an array of
+			// tables ([[a]] followed by [a.b]) scopes into the LAST
+			// element, as in TOML. A final element must not ([a] after
+			// [[a]] is a redefinition — the array cannot become a table).
+			if v.Kind == KindArray && i < len(path)-1 &&
+				len(v.Array) > 0 && v.Array[len(v.Array)-1].Kind == KindTable {
+				cur = v.Array[len(v.Array)-1].Table
+				continue
+			}
+			if v.Kind == KindArray && i == len(path)-1 {
+				return nil, &Error{line, fmt.Sprintf("table [%s] redefined", strings.Join(path, "."))}
+			}
 			if v.Kind != KindTable {
 				return nil, &Error{line, fmt.Sprintf("key %q is a %s, not a table", strings.Join(path[:i+1], "."), v.Kind)}
 			}
@@ -229,6 +260,48 @@ func (t *Table) openTable(path []string, line int) (*Table, error) {
 	}
 	cur.explicit = true
 	return cur, nil
+}
+
+// openTableArray handles a [[a.b]] header: it appends a fresh table to the
+// array of tables at a.b and returns it as the current table. The array
+// itself is a KindArray value whose elements are KindTable values. Only the
+// last element of a dotted path may be the array; intermediate elements are
+// plain tables. Re-defining a non-array key as an array (or vice versa) is
+// an error, as in TOML.
+func (t *Table) openTableArray(path []string, line int) (*Table, error) {
+	cur := t
+	for i := 0; i < len(path)-1; i++ {
+		if v, ok := cur.vals[path[i]]; ok {
+			if v.Kind != KindTable {
+				return nil, &Error{line, fmt.Sprintf("key %q is a %s, not a table", strings.Join(path[:i+1], "."), v.Kind)}
+			}
+			cur = v.Table
+			continue
+		}
+		nt := newTable()
+		cur.vals[path[i]] = &Value{Kind: KindTable, Line: line, Table: nt}
+		cur.keys = append(cur.keys, path[i])
+		cur = nt
+	}
+	last := path[len(path)-1]
+	if v, ok := cur.vals[last]; ok {
+		if v.Kind != KindArray || len(v.Array) == 0 || v.Array[0].Kind != KindTable {
+			return nil, &Error{line, fmt.Sprintf("key %q is a %s, cannot extend it as an array of tables", strings.Join(path, "."), v.Kind)}
+		}
+		elem := newTable()
+		elem.explicit = true
+		v.Array = append(v.Array, &Value{Kind: KindTable, Line: line, Table: elem})
+		return elem, nil
+	}
+	elem := newTable()
+	elem.explicit = true
+	cur.vals[last] = &Value{
+		Kind:  KindArray,
+		Line:  line,
+		Array: []*Value{{Kind: KindTable, Line: line, Table: elem}},
+	}
+	cur.keys = append(cur.keys, last)
+	return elem, nil
 }
 
 // define stores v at the dotted path inside t, creating implicit tables for

@@ -62,3 +62,4 @@ the code reads; jar files are text placeholders, not zip archives.
 | `pack/scan/cf-unreadable/` | detected but unreadable manifest.json → error |
 | `pack/scan/jars-only/` | no manifest anywhere → warned jar-filename-only scan |
 | `books/defects/r13/reward_tables/badcrate.snbt` | high-bit TABLE id (R13 over reward_tables/): Go-beyond-oracle, Python's R13 scans chapters+lang only (§6.13) |
+| `pack/scan/prism-minecraft-layout/` | current Prism layout `<instance>/minecraft/mods(+/.index)` — dni found the old `.minecraft`-only chain scanned zero mods there |

@@ -24,6 +24,69 @@ func fixtureFile(t *testing.T, parts ...string) (name string, data []byte) {
 // real fixture entry onto pack.Mod with the TOML knowledge intact —
 // versions, side, loaders and download data come from the TOML fields,
 // never from the filename.
+// TestPackReaderRealPrismShape: the real Prism .pw.toml shape (dni
+// 2026-12-10, pack-b-questtest mods/.index/accessories.pw.toml et al.) —
+// literal-quoted strings, x-prismlauncher-* keys, a plain
+// [update.curseforge] table, AND an [[x-prismlauncher-dependencies]]
+// array-of-tables after it. The dependencies block is outside the field
+// checklist (ignored deliberately, like every unknown key) but must not
+// break the parse; the CurseForge ids still come from the TOML.
+func TestPackReaderRealPrismShape(t *testing.T) {
+	src := `filename = 'accessories-neoforge-1.1.0-beta.54+1.21.1.jar'
+name = 'Accessories'
+side = 'both'
+x-prismlauncher-loaders = [ 'neoforge' ]
+x-prismlauncher-lock-update = true
+x-prismlauncher-mc-versions = [ '1.21', '1.21.1' ]
+x-prismlauncher-release-type = 'Beta'
+x-prismlauncher-version-number = '[1.21.1] Accessories [Neoforge] - 1.1.0-beta.54'
+
+[download]
+hash = '0d0b07fa319a9f93c82873f9851ad35e100031f6'
+hash-format = 'sha1'
+mode = 'metadata:curseforge'
+url = ''
+
+[update.curseforge]
+file-id = 9216447
+project-id = 938917
+
+[[x-prismlauncher-dependencies]]
+addonId = 532610
+type = 'REQUIRED'
+
+[[x-prismlauncher-dependencies]]
+addonId = 245211
+type = 'OPTIONAL'
+`
+	r := PackReader()
+	mod, err := r.ReadFile("accessories.pw.toml", []byte(src))
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+	if mod.FileName != "accessories-neoforge-1.1.0-beta.54+1.21.1.jar" {
+		t.Errorf("FileName = %q", mod.FileName)
+	}
+	if mod.Side != "both" || mod.ReleaseType != "Beta" {
+		t.Errorf("Side = %q, ReleaseType = %q", mod.Side, mod.ReleaseType)
+	}
+	if len(mod.Loaders) != 1 || mod.Loaders[0] != "neoforge" {
+		t.Errorf("Loaders = %v", mod.Loaders)
+	}
+	if len(mod.MCVersions) != 2 || mod.MCVersions[1] != "1.21.1" {
+		t.Errorf("MCVersions = %v", mod.MCVersions)
+	}
+	if mod.Download.HashFormat != "sha1" || mod.Download.Hash != "0d0b07fa319a9f93c82873f9851ad35e100031f6" {
+		t.Errorf("Download = %+v", mod.Download)
+	}
+	if mod.ProjectID != 938917 || mod.FileID != 9216447 {
+		t.Errorf("CurseForge ids = %d/%d, want 938917/9216447 (from the TOML, never the filename)", mod.ProjectID, mod.FileID)
+	}
+	if mod.Modrinth != nil {
+		t.Errorf("Modrinth = %+v, want nil (no [update.modrinth] in the file)", mod.Modrinth)
+	}
+}
+
 func TestPackReaderRichEntryFromFixture(t *testing.T) {
 	r := PackReader()
 	if r.DirName() != ".index" {

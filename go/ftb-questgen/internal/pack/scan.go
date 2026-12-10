@@ -179,6 +179,11 @@ func Scan(dir string, opts ...Option) (*RunRecord, error) {
 //
 // When none exists, the default "mods" is returned so diagnostics name the
 // conventional place.
+//
+// The Prism chain is evidence-pinned (dni verification against real
+// instances, 2026-12-10): current Prism puts the game dir at
+// <instance>/minecraft/mods — the older MultiMC/Prism <instance>/.minecraft
+// layout is kept as a compatibility fallback behind it.
 func chooseModsDir(det Detection, cfg scanConfig) string {
 	if cfg.modsDirGiven {
 		return filepath.Join(det.Root, cfg.modsDir)
@@ -186,7 +191,9 @@ func chooseModsDir(det Detection, cfg scanConfig) string {
 	chain := []string{cfg.modsDir}
 	switch det.Source {
 	case SourcePrism:
-		chain = append(chain, filepath.Join(".minecraft", "mods"))
+		chain = append(chain,
+			filepath.Join("minecraft", "mods"),  // current Prism layout
+			filepath.Join(".minecraft", "mods")) // legacy MultiMC layout
 	case SourceCurseForgeManifest:
 		chain = append(chain, filepath.Join("overrides", "mods"))
 	}

@@ -125,6 +125,46 @@ file-id = 5555555
 	}
 }
 
+// TestArrayOfTables: [[a]] headers append tables to an array value — the
+// real Prism/packwiz metadata shape (dni 2026-12-10: every Prism-managed
+// .pw.toml carries [[x-prismlauncher-dependencies]] after [update.curseforge],
+// and the parser previously rejected the whole file over it).
+func TestArrayOfTables(t *testing.T) {
+	t.Parallel()
+	src := "a = 1\n\n[[deps]]\naddonId = 532610\n\n[[deps]]\naddonId = 901234\ntype = 'REQUIRED'\n"
+	tab, err := Parse([]byte(src))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	v, ok := tab.Get("deps")
+	if !ok || v.Kind != KindArray || len(v.Array) != 2 {
+		t.Fatalf("deps = %+v, want a 2-element array of tables", v)
+	}
+	for i, elem := range v.Array {
+		if elem.Kind != KindTable || elem.Table == nil {
+			t.Fatalf("deps[%d] = %v, want a table", i, elem.Kind)
+		}
+	}
+	if got, _ := v.Array[0].Table.Get("addonId"); got.Int != 532610 {
+		t.Errorf("deps[0].addonId = %d, want 532610", got.Int)
+	}
+	if got, _ := v.Array[1].Table.Get("addonId"); got.Int != 901234 {
+		t.Errorf("deps[1].addonId = %d, want 901234", got.Int)
+	}
+	// [a.b] after [[a]] scopes into the last element; [a] after [[a]] is a
+	// redefinition error.
+	if _, err := Parse([]byte("[[a]]\nx = 1\n[a]\ny = 2")); err == nil || !strings.Contains(err.Error(), "redefined") {
+		t.Errorf("[a] after [[a]]: err = %v, want a redefinition error", err)
+	}
+	if _, err := Parse([]byte("[[a]]\nx = 1\n[a.b]\ny = 2")); err != nil {
+		t.Errorf("[a.b] after [[a]]: unexpected error %v", err)
+	}
+	// A plain value cannot be extended as an array of tables.
+	if _, err := Parse([]byte("a = 1\n[[a]]")); err == nil || !strings.Contains(err.Error(), "array of tables") {
+		t.Errorf("a = 1 then [[a]]: err = %v, want a kind error", err)
+	}
+}
+
 func TestParseKeyOrderPreserved(t *testing.T) {
 	tbl, err := Parse([]byte("b = 1\na = 2\nc = 3\n"))
 	if err != nil {
@@ -232,7 +272,6 @@ func TestParseRejectsUnsupported(t *testing.T) {
 		{"date", "a = 2024-01-02", "date"},
 		{"time", "a = 07:32:00", "date"},
 		{"inline table", "a = { b = 1 }", "inline table"},
-		{"array of tables", "[[a]]", "array-of-tables"},
 		{"unterminated string", "a = \"abc", "unterminated"},
 		{"unterminated array", "a = [1, 2", "unterminated array"},
 		{"unknown escape", `a = "\q"`, "unknown escape"},
