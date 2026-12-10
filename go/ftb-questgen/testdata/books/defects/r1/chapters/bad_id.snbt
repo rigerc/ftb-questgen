@@ -1,0 +1,17 @@
+{
+	filename: "bad_id"
+	group: "0000000000000000"
+	id: "1b1b1b1b1b1b1b1b"
+	order_index: 0
+	quests: [
+		{
+			id: "1C1C1C1C1C1C1C1C"
+			tasks: [{
+					id: "1234"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+		}
+	]
+}
