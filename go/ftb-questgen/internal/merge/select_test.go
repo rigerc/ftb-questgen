@@ -6,6 +6,7 @@ package merge
 // heuristic with its WARN.
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -51,6 +52,14 @@ func TestSelectByOnly(t *testing.T) {
 	_, err = selectChapters(donor, Options{Only: []string{"cool_mod"}, Chapter: "x"})
 	if err == nil || !strings.Contains(err.Error(), "pass one, not both") {
 		t.Errorf("mixed flags error = %v", err)
+	}
+
+	// An --only name that is another chapter's stem must not leak in
+	// through the filename field (the trivial self-match bug).
+	golden := mustDonor(t, filepath.Join("..", "..", "testdata", "golden", "build", "lang"))
+	ch, err = selectChapters(golden, Options{Only: []string{"examplemod_basics"}})
+	if err != nil || len(ch) != 1 || ch[0].Stem != "examplemod_basics" {
+		t.Errorf("--only examplemod_basics = %v, %v (machines must not leak in)", ch, err)
 	}
 }
 

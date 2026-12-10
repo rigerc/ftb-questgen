@@ -107,7 +107,7 @@ func selectChapters(donor *book.Book, opts Options) ([]*donorChapter, error) {
 		var picked []*donorChapter
 		seen := map[string]bool{}
 		for _, d := range all {
-			if d.matches(keyOf(wanted, d)) {
+			if wanted[d.Stem] || (d.Filename != "" && wanted[d.Filename]) {
 				picked = append(picked, d)
 				seen[d.Stem] = true
 				if d.Filename != "" {
@@ -188,16 +188,6 @@ func selectChapters(donor *book.Book, opts Options) ([]*donorChapter, error) {
 	// Default: every donor chapter (the oracle's prepared-donor default,
 	// --all). A single chapter is picked explicitly with --chapter/--title.
 	return all, nil
-}
-
-// keyOf resolves one --only entry to the chapter it names. Names match stems
-// or filename fields; the map carries the raw names so unmatched ones still
-// warn.
-func keyOf(wanted map[string]bool, d *donorChapter) string {
-	if wanted[d.Stem] {
-		return d.Stem
-	}
-	return d.Filename
 }
 
 func maxByQuests(ds []*donorChapter) *donorChapter {

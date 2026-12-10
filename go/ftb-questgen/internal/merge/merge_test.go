@@ -18,6 +18,7 @@ import (
 
 	"ftb-questgen/internal/book"
 	"ftb-questgen/internal/gates"
+	"ftb-questgen/internal/layout"
 )
 
 func fixture(name string) string {
@@ -43,7 +44,11 @@ func lintHards(t *testing.T, dir string) []gates.Finding {
 	if err != nil {
 		t.Fatalf("lint %s: %v", dir, err)
 	}
-	return gates.HardFindings(findings)
+	b, err := book.Load(dir)
+	if err != nil {
+		t.Fatalf("load %s: %v", dir, err)
+	}
+	return gates.HardFindings(append(findings, layout.CheckBook(b)...))
 }
 
 func read(t *testing.T, path string) []byte {
