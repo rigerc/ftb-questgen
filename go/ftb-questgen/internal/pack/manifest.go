@@ -42,6 +42,22 @@ type mmcComponent struct {
 	Version string `json:"version"`
 }
 
+// Download carries the [download] table of per-mod TOML metadata
+// (an IndexReader, i.e. internal/modindex's PackReader). Zero for the
+// other sources.
+type Download struct {
+	HashFormat string
+	Hash       string
+	URL        string
+}
+
+// Modrinth is the [update.modrinth] table of per-mod TOML metadata; nil
+// when the source carries none.
+type Modrinth struct {
+	ModID   string
+	Version string
+}
+
 // Mod is one mod entry in a scan run record (scan.go).
 type Mod struct {
 	// FileName is the mod file name as it appears on disk (jar listing,
@@ -52,6 +68,8 @@ type Mod struct {
 	// Name is a display name, when the source carries one.
 	Name string
 	// ProjectID and FileID are CurseForge ids; 0 when the source has none.
+	// For index-reader entries they come from the TOML's
+	// [update.curseforge] table.
 	ProjectID int64
 	FileID    int64
 	// Required is set on CurseForge manifest entries that are marked
@@ -61,6 +79,21 @@ type Mod struct {
 	// ("prism", "curseforge-instance", "curseforge-manifest"), "index"
 	// (an IndexReader), or "jars" (the fallback filename listing).
 	From string
+	// The fields below are carried from per-mod TOML metadata (an
+	// IndexReader — internal/modindex's PackReader) and stay zero for the
+	// other sources (jar listing, CurseForge manifests): the packwiz /
+	// Prism .index entry knowledge, so a scan record drops nothing the
+	// reader parsed.
+	Side string // "client", "server", "both", or "" when absent
+	// Loaders and MCVersions are the x-prismlauncher-loaders and
+	// x-prismlauncher-mc-versions lists; nil when absent.
+	Loaders     []string
+	MCVersions  []string
+	ReleaseType string // x-prismlauncher-release-type
+	// Download is the TOML [download] table.
+	Download Download
+	// Modrinth is the TOML [update.modrinth] table; nil when absent.
+	Modrinth *Modrinth
 }
 
 // readManifest strictly parses the claimed manifest file with

@@ -12,13 +12,18 @@ import (
 // stubIndexReader stands in for internal/modindex, which owns real TOML
 // parsing. It reads simple `key = "value"` metadata lines — the shape the
 // corrupt-TOML degradation contract (ftb-ques-sc6) needs: one file failing
-// must not stop the others.
+// must not stop the others. Like the real PackReader it skips names that
+// are not .toml (the "not a mod entry" convention), so a jar sitting in the
+// walked directory is not fed to the key=value parser.
 type stubIndexReader struct{}
 
 func (stubIndexReader) DirName() string { return ".index" }
 
 func (stubIndexReader) ReadFile(name string, data []byte) (Mod, error) {
 	var mod Mod
+	if !strings.HasSuffix(name, ".toml") {
+		return Mod{}, nil // not metadata (jars and anything else)
+	}
 	for i, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
@@ -411,6 +416,74 @@ type skipReader struct{ dirName string }
 
 func (r skipReader) DirName() string                              { return r.dirName }
 func (skipReader) ReadFile(name string, data []byte) (Mod, error) { return Mod{}, nil }
+
+// packwizFixture builds a packwiz pack-root layout: per-mod .toml files
+// directly in mods/, next to the jars (no mods/.index).
+func packwizFixture(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	mods := filepath.Join(root, "mods")
+	if err := os.MkdirAll(mods, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(mods, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("alpha.toml", "filename = \"alpha-1.0.jar\"\nname = \"Alpha\"\n")
+	write("beta.toml", "filename = \"beta-2.0.jar\"\nname = \"Beta\"\n")
+	write("gamma-3.0.jar", "PK\x03\x04 placeholder jar bytes")
+	return root
+}
+
+// TestScanPackwizLayoutWithIndexDir (ftb-ques-f54): a packwiz pack root
+// keeps its per-mod .toml files directly in mods/, not in mods/.index, so
+// scanning one with a reader needs WithIndexDir(".") — the walked metadata
+// directory is mods/ itself, the .toml entries load, and the jar next to
+// them is skipped by the reader (not metadata), not listed as a jar.
+func TestScanPackwizLayoutWithIndexDir(t *testing.T) {
+	root := packwizFixture(t)
+	rec, err := Scan(root, WithIndexReader(stubIndexReader{}), WithIndexDir("."))
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	var got []string
+	for _, m := range rec.Mods {
+		if m.From != "index" {
+			t.Errorf("mod %+v: From = %q, want \"index\"", m, m.From)
+		}
+		got = append(got, m.FileName)
+	}
+	want := []string{"alpha-1.0.jar", "beta-2.0.jar"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("mods = %v, want %v (the raw jar is not an entry)", got, want)
+	}
+}
+
+// TestScanPackwizLayoutWithoutIndexDirDoesNotMisWalk (ftb-ques-f54): with
+// the default .index directory name, the packwiz layout's metadata is never
+// walked — Scan degrades silently to jar filenames instead of mis-walking
+// mods/ as if it were an .index. Callers opt into the packwiz layout with
+// WithIndexDir("."); the default stays the Prism layout.
+func TestScanPackwizLayoutWithoutIndexDirDoesNotMisWalk(t *testing.T) {
+	root := packwizFixture(t)
+	rec, err := Scan(root, WithIndexReader(stubIndexReader{}))
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	var got []string
+	for _, m := range rec.Mods {
+		if m.From != "jars" {
+			t.Errorf("mod %+v: From = %q, want \"jars\" (no .index: silent jar fallback)", m, m.From)
+		}
+		got = append(got, m.FileName)
+	}
+	if !reflect.DeepEqual(got, []string{"gamma-3.0.jar"}) {
+		t.Errorf("mods = %v, want only the jar filename fallback", got)
+	}
+}
 
 // TestIndexReaderPerFileReadError: an unreadable metadata file (read
 // fails, not just parse) is also a per-file warning, not an abort.

@@ -12,11 +12,16 @@ import (
 
 // IndexReader reads one per-mod metadata file from an optional metadata
 // directory (Prism Launcher's mods/.index, packwiz packs). TOML parsing
-// belongs to internal/modindex, which implements this interface in M12;
-// pack owns the directory walking and the degradation policy, the reader
-// owns one file.
+// belongs to internal/modindex, which implements this interface with
+// PackReader (packreader.go there; this package never imports modindex —
+// the adapter lives on the reader side, so the dependency direction is
+// readers → pack). Pack owns the directory walking and the degradation
+// policy, the reader owns one file.
 type IndexReader interface {
-	// DirName names the metadata directory, relative to the mods directory.
+	// DirName names the metadata directory, relative to the mods
+	// directory; pack.WithIndexDir overrides it per scan (the packwiz
+	// pack-root layout keeps its .toml files directly in mods/ and needs
+	// WithIndexDir(".")).
 	DirName() string
 	// ReadFile parses one metadata file. Errors are per-file: Scan records
 	// them as warnings naming the file and keeps scanning the rest.
@@ -29,9 +34,11 @@ type IndexReader interface {
 type Option func(*scanConfig)
 
 type scanConfig struct {
-	modsDir      string
-	modsDirGiven bool
-	index        IndexReader
+	modsDir       string
+	modsDirGiven  bool
+	index         IndexReader
+	indexDir      string
+	indexDirGiven bool
 }
 
 // WithModsDir sets the mods directory, relative to the pack root. Default
@@ -45,6 +52,19 @@ func WithModsDir(name string) Option {
 // a warning and Scan falls back to jar filenames.
 func WithIndexReader(r IndexReader) Option {
 	return func(c *scanConfig) { c.index = r }
+}
+
+// WithIndexDir overrides the metadata directory name, relative to the mods
+// directory. The default is the reader's DirName() — ".index" for
+// modindex.PackReader, the Prism convention.
+//
+// The override exists for the packwiz pack-root layout: there the per-mod
+// .toml files sit directly in mods/, not in mods/.index, so scanning a
+// packwiz pack with a reader needs WithIndexDir(".") — without it the walk
+// looks for mods/.index, finds nothing, and degrades silently to jar
+// filenames (the metadata is skipped, never mis-walked).
+func WithIndexDir(name string) Option {
+	return func(c *scanConfig) { c.indexDir, c.indexDirGiven = name, true }
 }
 
 // RunRecord is the result of a Scan. It always describes what was scanned;
@@ -195,40 +215,19 @@ func scanMods(rec *RunRecord, cfg scanConfig, modsPath string) error {
 		return nil
 	}
 
-	if cfg.index != nil && cfg.index.DirName() != "" {
-		idxPath := filepath.Join(modsPath, cfg.index.DirName())
-		idxEntries, err := os.ReadDir(idxPath)
-		switch {
-		case err == nil:
-			for _, e := range idxEntries { // ReadDir order is sorted; keep it
-				if !e.Type().IsRegular() {
-					continue // symlinks are never followed
-				}
-				path := filepath.Join(idxPath, e.Name())
-				data, err := os.ReadFile(path)
-				if err != nil {
-					rec.Warnings = append(rec.Warnings, path+": "+err.Error())
-					continue
-				}
-				mod, err := cfg.index.ReadFile(e.Name(), data)
-				if err != nil {
-					// Per-file degradation: warn naming the file, keep the
-					// rest of the metadata.
-					rec.Warnings = append(rec.Warnings, path+": "+err.Error())
-					continue
-				}
-				if mod.FileName == "" {
-					continue // not a mod entry
-				}
-				mod.From = "index"
-				rec.Mods = append(rec.Mods, mod)
-			}
-			return nil
-		case !errors.Is(err, fs.ErrNotExist):
-			rec.Warnings = append(rec.Warnings, fmt.Sprintf("%s: cannot list metadata: %v", idxPath, err))
+	if cfg.index != nil {
+		// Default to the reader's own directory; WithIndexDir overrides
+		// (the packwiz pack-root layout keeps its metadata in mods/
+		// itself, needing WithIndexDir(".")).
+		dirName := cfg.index.DirName()
+		if cfg.indexDirGiven {
+			dirName = cfg.indexDir
+		}
+		if dirName != "" && scanIndexDir(rec, cfg, modsPath, dirName) {
 			return nil
 		}
-		// fs.ErrNotExist: metadata dir absent — degrade silently to jars.
+		// A metadata directory that is absent (the packwiz layout seen
+		// with the default .index name) degrades silently to jars.
 	} else if dirExists(filepath.Join(modsPath, ".index")) {
 		// Metadata is present but no reader was registered: say so, then
 		// degrade to the next-best source. ".index" is the Prism
@@ -238,6 +237,52 @@ func scanMods(rec *RunRecord, cfg scanConfig, modsPath string) error {
 			filepath.Join(modsPath, ".index")+": metadata present but no reader registered; falling back to jar filenames")
 	}
 	return listJars(rec, modsPath, entries)
+}
+
+// scanIndexDir walks one metadata directory (default the reader's
+// DirName(), or the WithIndexDir override) and fills the mod list from it:
+// every regular file is read and handed to the reader; the reader's
+// per-file errors become warnings naming the file and the scan continues;
+// an entry with an empty FileName is "not a mod entry" and is skipped
+// silently. A metadata directory that is present but unreadable as a whole
+// warns once. It returns true when the metadata directory was walked (or
+// its absence of reading was recorded), and false when it does not exist —
+// the caller then degrades silently to jar filenames.
+func scanIndexDir(rec *RunRecord, cfg scanConfig, modsPath, dirName string) bool {
+	idxPath := filepath.Join(modsPath, dirName)
+	idxEntries, err := os.ReadDir(idxPath)
+	switch {
+	case err == nil:
+		for _, e := range idxEntries { // ReadDir order is sorted; keep it
+			if !e.Type().IsRegular() {
+				continue // symlinks are never followed
+			}
+			path := filepath.Join(idxPath, e.Name())
+			data, err := os.ReadFile(path)
+			if err != nil {
+				rec.Warnings = append(rec.Warnings, path+": "+err.Error())
+				continue
+			}
+			mod, err := cfg.index.ReadFile(e.Name(), data)
+			if err != nil {
+				// Per-file degradation: warn naming the file, keep the
+				// rest of the metadata.
+				rec.Warnings = append(rec.Warnings, path+": "+err.Error())
+				continue
+			}
+			if mod.FileName == "" {
+				continue // not a mod entry
+			}
+			mod.From = "index"
+			rec.Mods = append(rec.Mods, mod)
+		}
+		return true
+	case !errors.Is(err, fs.ErrNotExist):
+		rec.Warnings = append(rec.Warnings, fmt.Sprintf("%s: cannot list metadata: %v", idxPath, err))
+		return true
+	}
+	// fs.ErrNotExist: metadata dir absent — caller degrades to jars.
+	return false
 }
 
 // listJars appends the jar filenames of the mods directory as the
