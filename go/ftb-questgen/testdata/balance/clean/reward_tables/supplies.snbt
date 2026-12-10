@@ -1,0 +1,25 @@
+{
+	id: "2297E2492DE046DA"
+	loot_size: 1
+	empty_weight: 5
+	rewards: [
+		{
+			id: "A1A1A1A1A1A1A1A1"
+			weight: 20
+			item: {
+				id: "minecraft:bread"
+				count: 4
+			}
+			type: "item"
+		}
+		{
+			id: "A2A2A2A2A2A2A2A2"
+			weight: 30
+			item: {
+				id: "minecraft:torch"
+				count: 8
+			}
+			type: "item"
+		}
+	]
+}

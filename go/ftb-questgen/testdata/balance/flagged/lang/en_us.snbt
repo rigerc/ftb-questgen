@@ -1,0 +1,16 @@
+{
+	chapter.1B1B1B1B1B1B1B1B.chapter_subtitle: "the first steps"
+	chapter.1B1B1B1B1B1B1B1B.title: "Alpha"
+	chapter.2B2B2B2B2B2B2B2B.chapter_subtitle: "mid-run"
+	chapter.2B2B2B2B2B2B2B2B.title: "Beta"
+	chapter.3B3B3B3B3B3B3B3B.chapter_subtitle: "the last stretch"
+	chapter.3B3B3B3B3B3B3B3B.title: "Gamma"
+	quest.1C1C1C1C1C1C1C1C.title: "Warm-up"
+	quest.2C2C2C2C2C2C2C2C.title: "Jackpot"
+	quest.3C3C3C3C3C3C3C3C.title: "Quiet quest"
+	quest.4C4C4C4C4C4C4C4C.title: "Steady pay"
+	quest.5C5C5C5C5C5C5C5C.title: "Stack of iron"
+	quest.6C6C6C6C6C6C6C6C.title: "Crate run"
+	quest.7C7C7C7C7C7C7C7C.title: "Late grind I"
+	quest.8C8C8C8C8C8C8C8C.title: "Late grind II"
+}

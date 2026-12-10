@@ -1,0 +1,46 @@
+{
+	filename: "beta"
+	group: "1A1A1A1A1A1A1A1A"
+	id: "2B2B2B2B2B2B2B2B"
+	order_index: 1
+	quests: [
+		{
+			id: "3C3C3C3C3C3C3C3C"
+			tasks: [{
+					id: "3D3D3D3D3D3D3D3D"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+			rewards: [{
+					id: "3E1E1E1E1E1E1E1E"
+					type: "xp"
+					xp: 75
+				},
+				{
+					id: "3F1F1F1F1F1F1F1F"
+					type: "loot"
+					table_id: 2492709722703021786L
+				}]
+		}
+		{
+			id: "4C4C4C4C4C4C4C4C"
+			tasks: [{
+					id: "4D4D4D4D4D4D4D4D"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+			rewards: [{
+					id: "4E1E1E1E1E1E1E1E"
+					type: "xp"
+					xp: 75
+				},
+				{
+					id: "4E2E2E2E2E2E2E2E"
+					type: "xp_levels"
+					xp_levels: 5
+				}]
+		}
+	]
+}

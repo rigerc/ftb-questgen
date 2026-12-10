@@ -1,0 +1,36 @@
+{
+	filename: "gamma"
+	group: "2A2A2A2A2A2A2A2A"
+	id: "3B3B3B3B3B3B3B3B"
+	order_index: 2
+	quests: [
+		{
+			id: "7C7C7C7C7C7C7C7C"
+			tasks: [{
+					id: "7D7D7D7D7D7D7D7D"
+					type: "checkmark"
+				}]
+			x: 0.0d
+			y: 0.0d
+			rewards: [{
+					id: "7E1E1E1E1E1E1E1E"
+					type: "xp"
+					xp: 100
+				}]
+		}
+		{
+			id: "8C8C8C8C8C8C8C8C"
+			tasks: [{
+					id: "8D8D8D8D8D8D8D8D"
+					type: "checkmark"
+				}]
+			x: 2.0d
+			y: 0.0d
+			rewards: [{
+					id: "8E1E1E1E1E1E1E1E"
+					type: "xp"
+					xp: 100
+				}]
+		}
+	]
+}
