@@ -112,7 +112,7 @@ func doctor() {
 		}
 		fmt.Printf("  %-28s %s\n", probe.name, probe.path)
 	}
-	fmt.Println("  status: M0 skeleton - only version/doctor are implemented")
+	fmt.Println("  status: all subcommands implemented (M0-M9); verify needs the quest bridge or --payload")
 }
 
 // env reads the first non-empty variable; FTBQ_* is the documented name and
